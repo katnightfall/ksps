@@ -234,6 +234,9 @@ the master carries it too. A world with https of its own is reached directly.
 The admin page's "Location" is the panel's location (or the node, where the panel names none):
 the world goes on that location's node with the most free ports.
 
+A world's location as the world select shows it (with its flag) starts as its node's name. To
+change it: "Edit listing" on the admin page, then "Location" (e.g. United Kingdom). No restart.
+
 https at the node's own name
 ----------------------------
 A world made on the admin page is listed at its node's own name and port (game-nyc...:5000),

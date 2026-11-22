@@ -45,6 +45,12 @@ const LOCATION_NAMES: [RegExp, number][] = [
     [/\b(sweden|stockholm)\b/, WorldLocation.SWEDEN],
     [/\b(finland|helsinki)\b/, WorldLocation.FINLAND],
     [/\b(united states|america|dallas|new york|chicago|miami|los angeles|seattle|atlanta|ashburn|phoenix|denver|las vegas|kansas city|san jose|buffalo|virginia|texas|california|oregon|florida)\b/, WorldLocation.UNITED_STATES],
+    // The states by name, and the District of Columbia: a location written out ("South Dakota") is
+    // the United States too. All but Georgia, which is also a country: a world there is not in the US.
+    [/\b(alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky)\b/, WorldLocation.UNITED_STATES],
+    [/\b(louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york)\b/, WorldLocation.UNITED_STATES],
+    [/\b(north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont)\b/, WorldLocation.UNITED_STATES],
+    [/\b(virginia|washington|west virginia|wisconsin|wyoming|district of columbia)\b/, WorldLocation.UNITED_STATES],
 ];
 const LOCATION_CODES: [RegExp, number][] = [
     [/\b(uk|gb|gbr)\b/, WorldLocation.UNITED_KINGDOM],

@@ -1,3 +1,4 @@
+import { listsRelayWorlds } from "../../../../config/clientEnv";
 import { GameState, LoginIndex } from "../../GameState";
 import { LoginActions } from "../../LoginAction";
 import type { LoginState } from "../../LoginState";
@@ -64,7 +65,9 @@ export function handleServerListClick(host: LoginRendererHost, state: LoginState
             for (let i = 0; i < host.serverList.length; i++) {
                 const ry = rowStartY + i * rowH;
                 if (x >= panelX + 4 && x <= panelX + panelW - 4 && y >= ry && y < ry + rowH) {
-                    const owner = host.serverList[i].ownerUsername;
+                    // Ours: no owner is drawn with only our own worlds listed (listsRelayWorlds), so a
+                    // click anywhere on the row picks it.
+                    const owner = listsRelayWorlds() ? host.serverList[i].ownerUsername : undefined;
                     const ownerX = panelX + SERVER_LIST_OWNER_COLUMN_START;
                     const ownerText = owner && ellipsis(
                         host,

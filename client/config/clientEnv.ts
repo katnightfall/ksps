@@ -177,6 +177,20 @@ export function getPublicWebRtcRelayConfig(): WebRtcRelayConfig {
     return { signalUrl: DEFAULT_WEBRTC_SIGNAL_URL, iceServers: DEFAULT_WEBRTC_ICE_SERVERS };
 }
 
+/**
+ * Ours. Whether the game's world lists (the login screen's world picker, and the in-game World
+ * Switcher, which shows the same list) also show the public relay directory's worlds
+ * (getWebRtcRelayConfig: wss://worlds.rsps.app, anybody's), and whether an address can open one
+ * of them (/play/<worldId>, ?browser-host-world=<worldId>). REACT_APP_RELAY_WORLDS=false
+ * (deploy/settings.env) keeps them to our own list: the master's /servers.json, or the build's
+ * default world when that list doesn't come. Unset, they work as upstream's do. It is read on
+ * every call, never kept, so a test can change it.
+ */
+export function listsRelayWorlds(): boolean {
+    const value = read(process.env.REACT_APP_RELAY_WORLDS)?.toLowerCase();
+    return value === "no" || value === "off" ? false : readBoolean(value, true);
+}
+
 let iceCache: { signalUrl: string; iceServers: RTCIceServer[]; expiresAt: number } | undefined;
 
 // Set after a direct (non-relay) WebRTC connection fails, so the next attempt
@@ -265,6 +279,9 @@ export function isBrowserHostClient(): boolean {
 
 export function getBrowserHostWorldConfig(): BrowserHostWorldConfig | undefined {
     if (typeof window === "undefined") return undefined;
+    // Ours: with only our own worlds listed (listsRelayWorlds), no address opens a relay world:
+    // /play/<id>, any other unknown path and ?browser-host-world= start on our default world.
+    if (!listsRelayWorlds()) return undefined;
     const params = new URLSearchParams(window.location.search);
     const worldId = worldIdFromPath() ?? params.get("browser-host-world");
     if (!worldId || !/^[A-Za-z0-9._-]{1,64}$/.test(worldId)) return undefined;

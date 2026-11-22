@@ -1,6 +1,10 @@
 /*
- * Ours. The front page, in the hiscores page's family: dark cobbled stone, black plates with a
- * bronze edge, gold headings, green links. Drawn with gradients and borders; no pictures.
+ * Ours. The front page, laid out like the old-school home page and drawn with our own art
+ * (landing/art): a flagstone column between vine pillars on a black page, a black strip along the
+ * top, black boxes with a dark-brown edge and a title sitting on it, green links with pixel icons,
+ * riveted stone buttons, a wooden picture frame, the world list's bronze-edged table and a
+ * parchment scroll. Kat-Net RSPS's violet and amber (art/brand.tsx) mark what is ours: the logo,
+ * the "Best" chip, the counts and the focus ring.
  */
 
 /* index.css locks the document for the game canvas; this page reads and scrolls like a website. */
@@ -13,25 +17,38 @@ html.lp-document #root {
     overflow-x: hidden;
     user-select: text;
     -webkit-user-select: text;
-    background-color: #0b0a08;
+    background-color: #0a0a0f;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html.lp-document {
+        scroll-behavior: smooth;
+    }
 }
 
 .lp-page {
-    --lp-gold: #e6d7a0;
     --lp-green: #90c040;
-    --lp-edge: #3a3226;
-    --lp-edge-light: #5a4e3a;
+    --lp-edge: #382418;
+    --lp-violet: #8b5cf6;
+    --lp-chip: #6d28d9;
+    --lp-amber: #f5a623;
+    --lp-gold: #ffd66b;
+    --lp-muted: #b9b09a;
+    --lp-faint: #9a927d;
+    --lp-down: #ff5a4a;
+    --lp-row: #362d1a;
+    --lp-row-alt: #2e2615;
+    --lp-row-hover: #46391f;
     min-height: 100vh;
-    padding: 0 16px 36px;
-    color: #f2ecdc;
-    font: 15px/1.45 Arial, Helvetica, sans-serif;
-    background-color: #0b0a08;
-    background-image:
-        radial-gradient(ellipse at 30% 30%, rgba(58, 52, 41, 0.42) 0 30%, transparent 68%),
-        radial-gradient(ellipse at 70% 65%, rgba(46, 41, 32, 0.4) 0 26%, transparent 66%),
-        linear-gradient(#141210, #0b0a08);
-    background-size: 118px 96px, 164px 128px, auto;
-    background-position: 0 0, 47px 38px, 0 0;
+    color: #fff;
+    font: 13px/1.4 Arial, Helvetica, sans-serif;
+    background: #0a0a0f;
+}
+
+.lp-page button,
+.lp-page input,
+.lp-page select {
+    font: inherit;
 }
 
 .lp-page a {
@@ -43,252 +60,1248 @@ html.lp-document #root {
     text-decoration: underline;
 }
 
-/* ---- top: the name plate and the way in ---- */
+.lp-page a:focus-visible,
+.lp-page button:focus-visible,
+.lp-page input:focus-visible,
+.lp-page select:focus-visible {
+    outline: 2px solid var(--lp-amber);
+    outline-offset: 2px;
+}
 
-.lp-header {
-    max-width: 760px;
+/* Read by screen readers, not drawn. */
+.lp-sr {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ---- The column: a flagstone wall between two vine pillars --------------------------------------- */
+
+.lp-column {
+    position: relative;
+    box-sizing: border-box;
+    max-width: 915px;
+    min-height: 100vh;
     margin: 0 auto;
-    padding-top: 56px;
+    padding: 1px 50px 0;
+    background: #1b170e url(./art/stone-wall.svg) 0 0 / 320px 320px repeat;
+}
+
+/* Six drums, each with a vine of its own; the right pillar starts three drums on, so it is not the left one's mirror. */
+.lp-column::before,
+.lp-column::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 48px;
+    pointer-events: none;
+    background: url(./art/pillar.svg) 0 0 / 48px 288px repeat-y;
+}
+
+.lp-column::before {
+    left: 0;
+}
+
+.lp-column::after {
+    right: 0;
+    background-position: 0 144px;
+    transform: scaleX(-1);
+}
+
+/* ---- The strip along the top ------------------------------------------------------------------- */
+
+.lp-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-sizing: border-box;
+    width: 760px;
+    max-width: 100%;
+    margin: 10px auto 0;
+    padding: 2px 6px 2px 4px;
+    border: 2px solid var(--lp-edge);
+    background: #000;
+}
+
+.lp-strip-home {
+    display: block;
+    line-height: 0;
+}
+
+.lp-strip-home:hover {
+    filter: brightness(1.15);
+}
+
+.lp-strip-logo {
+    display: block;
+    width: 172px;
+    height: 24px;
+}
+
+.lp-strip-mark {
+    display: none;
+    width: 24px;
+    height: 24px;
+}
+
+.lp-strip-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 2px 16px;
+    font-size: 13px;
+}
+
+/* ---- The logo and the count -------------------------------------------------------------------- */
+
+.lp-banner {
     text-align: center;
 }
 
 .lp-masthead {
-    display: inline-block;
-    min-width: 260px;
+    margin: 6px 0 0;
+    line-height: 0;
+}
+
+.lp-logo {
+    display: block;
+    width: 520px;
     max-width: 100%;
-    padding: 18px 40px 16px;
-    border: 3px solid var(--lp-edge);
-    outline: 1px solid #000;
-    background: #000;
-    box-shadow: 0 0 0 1px var(--lp-edge-light) inset, 0 8px 24px rgba(0, 0, 0, 0.7);
+    height: auto;
+    margin: 0 auto;
 }
 
-.lp-masthead h1 {
-    margin: 0;
-    color: var(--lp-gold);
-    font: 40px/1.1 "OSRS Bold", Georgia, "Times New Roman", serif;
-    letter-spacing: 1px;
-    text-shadow: 2px 2px 0 #000;
+.lp-here {
+    margin: 4px 0 0;
 }
 
-.lp-masthead p {
-    margin: 8px 0 0;
-    color: #cfc6ad;
+.lp-here strong {
+    display: block;
+    font-size: 16px;
+}
+
+.lp-here span {
+    display: block;
+    color: var(--lp-muted);
+}
+
+.lp-tagline {
+    margin: 2px 0 0;
+    color: var(--lp-amber);
     font-size: 14px;
-}
-
-.lp-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 12px;
-    margin: 28px 0 10px;
-}
-
-.lp-page a.lp-button {
-    display: inline-block;
-    padding: 11px 26px;
-    border: 2px solid var(--lp-edge);
-    outline: 1px solid #000;
-    background: linear-gradient(#17140f, #060606);
-    color: var(--lp-green);
     font-weight: bold;
-    text-decoration: none;
-    box-shadow: 0 0 0 1px rgba(90, 78, 58, 0.5) inset;
+    text-shadow: 1px 1px 0 #000;
 }
 
-.lp-page a.lp-button:hover,
-.lp-page a.lp-button:focus-visible {
-    background: #2a2419;
-    color: #fff;
-    text-decoration: none;
+.lp-count {
+    margin: 12px 0 0;
+    text-align: center;
+    text-shadow: 1px 1px 0 #000;
 }
 
-.lp-page a.lp-button-main {
-    padding: 13px 44px;
-    border-color: #6b5a2c;
-    background: linear-gradient(#4a3d1c, #2a2210);
-    color: var(--lp-gold);
-    font-size: 18px;
-}
-
-.lp-page a.lp-button-main:hover,
-.lp-page a.lp-button-main:focus-visible {
-    background: linear-gradient(#5c4c24, #382d15);
-    color: #fff;
-}
-
-.lp-page a.lp-button-small {
-    padding: 6px 18px;
-    font-size: 14px;
-}
-
-.lp-note {
+.lp-count p {
     margin: 0;
-    color: #9a927d;
-    font-size: 13px;
 }
 
-/* ---- the worlds ---- */
-
-.lp-main {
-    max-width: 760px;
-    margin: 34px auto 0;
+.lp-count-n {
+    color: var(--lp-amber);
 }
 
-.lp-panel {
-    border: 3px solid var(--lp-edge);
-    outline: 1px solid #000;
-    background: rgba(0, 0, 0, 0.82);
-    box-shadow: 0 0 0 1px var(--lp-edge-light) inset, 0 8px 24px rgba(0, 0, 0, 0.6);
+.lp-count .lp-count-bots {
+    margin-top: 1px;
+    color: var(--lp-muted);
+    font-size: 12px;
 }
 
-.lp-panel-head {
+/* ---- Two columns: link boxes on the left, buttons and the picture on the right ------------------- */
+
+.lp-home {
+    display: grid;
+    grid-template-columns: 260px 490px;
+    column-gap: 35px;
+    margin: 20px 0 0;
+    padding-left: 30px;
+}
+
+/* The page has the buttons first (LandingParts.tsx); two columns put the boxes on the left. */
+.lp-home-nav {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 6px 16px;
-    padding: 12px 18px;
-    border-bottom: 1px solid var(--lp-edge);
-    background: #17140f;
+    flex-direction: column;
+    gap: 19px;
+    grid-column: 1;
+    grid-row: 1;
 }
 
-.lp-panel-head h2 {
+.lp-home-main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 8px;
+    grid-column: 2;
+    grid-row: 1;
+}
+
+/* A black box whose title sits on its top edge. */
+.lp-box {
+    position: relative;
+    box-sizing: border-box;
+    border: 2px solid var(--lp-edge);
+    background: #000;
+}
+
+.lp-legend {
+    position: absolute;
+    top: -9px;
+    left: 0;
+    right: 0;
     margin: 0;
-    color: var(--lp-gold);
-    font-size: 17px;
-}
-
-.lp-panel-sum {
-    color: #b9b09a;
+    color: #fff;
     font-size: 13px;
+    font-weight: normal;
+    line-height: 16px;
+    text-align: center;
+    pointer-events: none;
 }
 
-.lp-worlds {
+.lp-legend span {
+    padding: 0 5px;
+    background: #000;
+}
+
+.lp-legend-big {
+    top: -12px;
+    color: var(--lp-gold);
+    font-size: 16px;
+    font-weight: bold;
+    line-height: 20px;
+}
+
+.lp-legend-big span {
+    padding: 0 8px;
+}
+
+.lp-navbox {
+    padding: 11px 6px 7px;
+}
+
+.lp-links,
+.lp-wb,
+.lp-steps {
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.lp-world {
-    display: grid;
-    grid-template-columns: 14px minmax(0, 1fr) auto auto;
+.lp-links a,
+.lp-wb-all,
+.lp-steps li {
+    position: relative;
+    display: block;
+    padding: 2px 0 2px 30px;
+    line-height: 16px;
+}
+
+.lp-icon {
+    position: absolute;
+    top: 2px;
+    left: 5px;
+    width: 19px;
+    height: 16px;
+}
+
+.lp-links a:hover .lp-icon,
+.lp-wb-all:hover .lp-icon {
+    filter: brightness(1.3);
+}
+
+.lp-wb-row {
+    display: flex;
     align-items: center;
-    gap: 6px 16px;
-    padding: 14px 18px;
+    gap: 6px;
+    padding: 2px 3px 2px 5px;
+    line-height: 16px;
 }
 
-.lp-world + .lp-world {
-    border-top: 1px solid #241f17;
+.lp-page a.lp-wb-row:hover {
+    text-decoration: none;
+    background: #15110a;
 }
 
-.lp-world-off {
-    opacity: 0.62;
+.lp-page a.lp-wb-row:hover .lp-wb-name {
+    text-decoration: underline;
 }
 
-.lp-dot {
-    width: 10px;
+.lp-wb-flag {
+    flex: none;
+    width: 20px;
     height: 10px;
-    border: 1px solid #000;
-    border-radius: 50%;
-    background: #7a2a22;
+    margin-right: 3px;
 }
 
-.lp-dot-on {
-    background: #5fd04a;
-    box-shadow: 0 0 6px rgba(95, 208, 74, 0.7);
+.lp-wb-name {
+    flex: none;
 }
 
-.lp-world-name {
+.lp-wb-place {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--lp-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lp-wb-status {
+    flex: none;
+    margin-left: auto;
     color: #fff;
-    font-size: 16px;
-    font-weight: bold;
-    overflow-wrap: anywhere;
-}
-
-.lp-tag {
-    margin-left: 8px;
-    padding: 1px 7px;
-    border: 1px solid var(--lp-edge-light);
-    color: #b9b09a;
-    font-size: 11px;
-    font-weight: normal;
-    vertical-align: 2px;
-}
-
-.lp-world-about {
-    color: #cfc6ad;
-    font-size: 13px;
-    overflow-wrap: anywhere;
-}
-
-.lp-world-facts {
-    color: #9a927d;
     font-size: 12px;
 }
 
-.lp-world-count {
-    color: var(--lp-gold);
+.lp-wb-off {
+    color: #8f8775;
+}
+
+.lp-wb-off .lp-wb-flag {
+    opacity: 0.55;
+}
+
+.lp-page .lp-wb-down {
+    color: var(--lp-down);
+}
+
+.lp-wb-all {
+    margin-top: 2px;
+}
+
+.lp-box-quiet {
+    margin: 2px 4px;
+    color: var(--lp-muted);
+}
+
+.lp-steps li {
+    margin: 1px 0;
+    color: #fff;
+}
+
+/* ---- Stone buttons ------------------------------------------------------------------------------ */
+
+.lp-stones {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+
+/* The stone is drawn behind the label, so a tint of the stone leaves the label as it is. */
+.lp-stone {
+    position: relative;
+    z-index: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 152px;
+    height: 125px;
+    padding: 14px 10px;
+    font-size: 17px;
+    font-weight: bold;
+    line-height: 1.15;
+    text-align: center;
+    text-shadow: 1px 1px 0 #000, 0 0 5px rgba(0, 0, 0, 0.85);
+}
+
+.lp-stone::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: -1;
+    border: 14px solid transparent;
+    border-image: url(./art/stone-tile.svg) 14 fill / 14px repeat round;
+}
+
+.lp-page a.lp-stone {
+    color: #fff;
+    text-decoration: none;
+}
+
+.lp-page a.lp-stone:hover span {
+    text-decoration: underline;
+}
+
+.lp-stone:hover::before {
+    filter: brightness(1.15);
+}
+
+/* Play Now: the gold stone, as the old-school page marks its special button. */
+.lp-stone-main::before {
+    filter: saturate(190%) brightness(1.3);
+}
+
+.lp-page a.lp-stone-main {
+    color: #fff7d6;
+}
+
+.lp-stone-main:hover::before {
+    filter: saturate(190%) brightness(1.5);
+}
+
+/* A small stone button (the table's and the picture's Play): the same stone at half size. */
+.lp-stone-small {
+    flex: none;
+    width: auto;
+    min-width: 52px;
+    height: 26px;
+    padding: 0 12px;
+    font-size: 12px;
+    line-height: 1;
+}
+
+.lp-stone-small::before {
+    border-width: 7px;
+    border-image-width: 7px;
+}
+
+.lp-page a.lp-stone-small:hover {
+    text-decoration: underline;
+}
+
+.lp-manual {
+    margin: 14px 0 18px;
+}
+
+/* ---- The framed picture and the world we suggest ------------------------------------------------- */
+
+.lp-promo {
+    position: relative;
+    width: 480px;
+    max-width: 100%;
+    margin-top: auto;
+    background: #2a2216;
+}
+
+/* 480 x 269, the frame's shape (aspect-ratio is too new for some of the browsers we serve). */
+.lp-promo::before {
+    content: "";
+    display: block;
+    padding-top: 56.0417%;
+}
+
+.lp-promo-scene {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.lp-promo::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 2;
+    pointer-events: none;
+    border: 20px solid transparent;
+    border-image: url(./art/frame.svg) 20 / 20px stretch;
+}
+
+.lp-cap {
+    position: absolute;
+    right: 20px;
+    bottom: 20px;
+    left: 20px;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 28px 12px 9px 14px;
+    background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.62) 38%, rgba(0, 0, 0, 0.9));
+}
+
+.lp-cap-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    text-shadow: 1px 1px 0 #000;
+}
+
+.lp-cap-label {
+    color: var(--lp-amber);
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.lp-cap-world {
+    color: #fff;
+    font-size: 15px;
+    font-weight: bold;
+    line-height: 1.25;
+}
+
+/* ---- World Select ------------------------------------------------------------------------------- */
+
+/* As wide as the strip, so it keeps clear of the pillars as the other blocks do. */
+.lp-ws {
+    width: 760px;
+    max-width: 100%;
+    margin: 36px auto 0;
+    padding: 18px 6px 8px;
+}
+
+.lp-ws-intro {
+    margin: 0 0 10px;
+    text-align: center;
+}
+
+.lp-quiet {
+    margin: 6px 4px 8px;
+    color: var(--lp-muted);
+    text-align: center;
+}
+
+.lp-textbutton {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--lp-green);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.lp-ws-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 16px;
+    margin: 0 0 8px;
+    padding: 0 2px;
+}
+
+.lp-ws-sum {
+    margin: 0;
+    color: var(--lp-muted);
+}
+
+.lp-ws-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 18px;
+}
+
+.lp-check,
+.lp-pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+}
+
+.lp-check input {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    accent-color: var(--lp-violet);
+    cursor: pointer;
+}
+
+.lp-pick select {
+    max-width: 210px;
+    padding: 2px 4px;
+    border: 2px solid var(--lp-edge);
+    border-radius: 0;
+    background: #000;
+    color: #fff;
+    color-scheme: dark;
+    cursor: pointer;
+}
+
+/* The phone's sort list: the table's headings do it on a wider screen. */
+.lp-ws-sortpick {
+    display: none;
+}
+
+.lp-ws-table {
+    width: 100%;
+    border-collapse: collapse;
+    line-height: 20px;
+    text-align: left;
+}
+
+.lp-ws-table thead tr {
+    background: var(--lp-row);
+}
+
+.lp-ws-table th {
+    padding: 1px 6px;
+    border-top: 2px solid #8e7246;
+    border-bottom: 2px solid #000;
     font-weight: bold;
     white-space: nowrap;
 }
 
-.lp-world-links {
-    display: flex;
+.lp-sort {
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
+    gap: 5px;
+    margin: 0;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    font: bold 13px/20px Arial, Helvetica, sans-serif;
+    cursor: pointer;
+}
+
+.lp-sort:hover {
+    text-decoration: underline;
+}
+
+.lp-sort:hover .lp-sort-badge {
+    filter: brightness(1.3);
+}
+
+/* The round sort button: green going up, red going down, grey when its column is not the order. */
+.lp-sort-badge {
+    position: relative;
+    flex: none;
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    border: 1px solid #272727;
+    border-radius: 50%;
+    background: linear-gradient(#555, #282828);
+}
+
+.lp-sort-badge::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    border-right: 3px solid transparent;
+    border-left: 3px solid transparent;
+    transform: translate(-50%, -50%);
+}
+
+.lp-sort-off::after {
+    border-bottom: 4px solid rgba(255, 255, 255, 0.4);
+}
+
+.lp-sort-up {
+    border-color: #163c14;
+    background: linear-gradient(#61ca5c, #1d4f1b);
+}
+
+.lp-sort-up::after {
+    border-bottom: 4px solid #fff;
+}
+
+.lp-sort-down {
+    border-color: #720603;
+    background: linear-gradient(#d83530, #990a03);
+}
+
+.lp-sort-down::after {
+    border-top: 4px solid #fff;
+}
+
+.lp-ws-table tbody tr {
+    background: var(--lp-row);
+}
+
+.lp-ws-table tbody tr:nth-child(even) {
+    background: var(--lp-row-alt);
+}
+
+.lp-ws-table tbody tr.lp-ws-on {
+    cursor: pointer;
+}
+
+.lp-ws-table tbody tr.lp-ws-on:hover,
+.lp-ws-table tbody tr:focus-within {
+    background: var(--lp-row-hover);
+}
+
+.lp-ws-table td {
+    padding: 3px 6px;
+    line-height: 18px;
+    vertical-align: middle;
+}
+
+/* The world we suggest: a violet edge down its row. */
+.lp-ws-best td:first-child {
+    box-shadow: inset 3px 0 0 var(--lp-violet);
+}
+
+/* Dimmer than a world that is up, and still 4.5:1 on every row colour (hover too). */
+.lp-ws-off td {
+    color: #b0a893;
+}
+
+.lp-ws-off .lp-flag {
+    opacity: 0.55;
+}
+
+.lp-ws-table .lp-ws-fav {
+    position: relative;
+    width: 23px;
+    padding: 1px 0 1px 5px;
+}
+
+.lp-fav {
+    display: block;
+    width: 23px;
+    height: 23px;
+    margin: 0;
+    padding: 2px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+/* The whole cell is the star's: a click or tap that just misses it stars the world, never opens the game. */
+.lp-ws-table .lp-fav::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+}
+
+.lp-fav svg {
+    display: block;
+    width: 19px;
+    height: 19px;
+}
+
+.lp-fav:hover svg {
+    filter: brightness(1.25) drop-shadow(0 0 2px rgba(245, 166, 35, 0.7));
+}
+
+.lp-ws-head {
     white-space: nowrap;
 }
 
-.lp-link {
-    font-size: 13px;
+.lp-ws-link {
+    font-weight: bold;
 }
 
-.lp-quiet {
+.lp-ws-off .lp-ws-link {
+    color: #9fac7a;
+}
+
+/* The name on a line of its own under "World N": a long one never breaks in the middle of it. */
+.lp-ws-name {
+    display: block;
     margin: 0;
-    padding: 16px 18px;
-    color: #b9b09a;
-    font-size: 14px;
+    color: #e8e0cc;
+    font-size: 12px;
+    line-height: 16px;
 }
 
-.lp-foot {
-    border-top: 1px solid #241f17;
-    font-size: 13px;
+.lp-ws-off .lp-ws-name {
+    color: #b0a893;
 }
 
-/* ---- bottom ---- */
+.lp-chip {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 0 5px;
+    border: 1px solid var(--lp-violet);
+    background: var(--lp-chip);
+    color: #fff;
+    font-size: 11px;
+    font-weight: bold;
+    line-height: 15px;
+    text-shadow: none;
+    vertical-align: 1px;
+    white-space: nowrap;
+}
+
+.lp-ws-table .lp-ws-down {
+    color: #ff8a7a;
+}
+
+.lp-ws-players {
+    white-space: nowrap;
+}
+
+.lp-ws-count {
+    display: block;
+}
+
+.lp-ws-bots {
+    display: block;
+    color: var(--lp-muted);
+    font-size: 11px;
+    line-height: 13px;
+}
+
+.lp-ws-place {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.lp-flag {
+    display: block;
+    flex: none;
+    width: 30px;
+    height: 15px;
+}
+
+.lp-ws-ping {
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.lp-ping-good {
+    color: #5fd04a;
+}
+
+.lp-ping-fair {
+    color: #e8c83a;
+}
+
+.lp-ping-poor {
+    color: #ff8a6a;
+}
+
+.lp-ws-table .lp-ping-unknown {
+    color: #b0a893;
+}
+
+.lp-ws-type {
+    white-space: nowrap;
+}
+
+.lp-ws-table .lp-ws-go {
+    padding-right: 5px;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.lp-ws-offline {
+    display: inline-block;
+    min-width: 52px;
+    color: #b0a893;
+    font-size: 12px;
+    text-align: center;
+}
+
+/* Facts that move under the world's name on a phone. */
+.lp-ws-more {
+    display: none;
+}
+
+.lp-ws-more-line {
+    display: block;
+    color: #d8d0bc;
+    font-size: 12px;
+    line-height: 18px;
+}
+
+.lp-ws-more-act {
+    color: var(--lp-muted);
+}
+
+.lp-ws-more .lp-ws-count {
+    display: inline;
+}
+
+.lp-ws-fact,
+.lp-ws-more .lp-ws-count,
+.lp-nowrap {
+    white-space: nowrap;
+}
+
+.lp-flag-small {
+    display: inline-block;
+    width: 20px;
+    height: 10px;
+    margin-right: 5px;
+    vertical-align: -1px;
+}
+
+.lp-ws-note {
+    margin: 8px 2px 2px;
+    color: var(--lp-faint);
+    font-size: 12px;
+}
+
+/* ---- The parchment scroll ------------------------------------------------------------------------ */
+
+.lp-scroll {
+    box-sizing: border-box;
+    width: 745px;
+    max-width: calc(100% - 54px);
+    margin: 44px auto 0;
+}
+
+.lp-scroll::before,
+.lp-scroll::after {
+    content: "";
+    position: relative;
+    z-index: 1;
+    display: block;
+    height: 50px;
+    margin: 0 -27px;
+    background: url(./art/roller.svg) 0 0 / 100% 100% no-repeat;
+}
+
+.lp-scroll::before {
+    margin-bottom: -11px;
+}
+
+.lp-scroll::after {
+    margin-top: -11px;
+}
+
+.lp-paper {
+    box-sizing: border-box;
+    padding: 50px 75px 40px;
+    color: #000;
+    background: url(./art/parchment.svg) center top / 100% auto repeat-y;
+}
+
+/* A darker brown than the old-school #7b4f17, which is under 4.5:1 on this paper. */
+.lp-page .lp-paper a {
+    color: #563509;
+    font-weight: bold;
+}
+
+.lp-page .lp-paper a:focus-visible {
+    outline-color: #4c1d95;
+}
+
+.lp-welcome {
+    margin: 0 0 20px;
+    color: #6d4211;
+    font: bold 35px/1.15 Georgia, "Times New Roman", serif;
+    text-align: center;
+    text-shadow: 1px 1px 1px #000;
+}
+
+.lp-intro {
+    margin: 0 0 22px;
+    line-height: 1.5;
+}
+
+.lp-about {
+    margin: 0 0 8px;
+    font-size: 19px;
+    text-align: center;
+}
+
+.lp-cards {
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+}
+
+.lp-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+    padding: 20px 0;
+}
+
+.lp-card + .lp-card {
+    border-top: 1px solid #6b7b17;
+}
+
+.lp-card-figure {
+    flex: none;
+    display: block;
+    width: 175px;
+    line-height: 0;
+}
+
+.lp-card-figure svg {
+    display: block;
+    width: 175px;
+    height: 130px;
+}
+
+.lp-card-figure:hover svg {
+    filter: brightness(1.1);
+}
+
+.lp-card-body {
+    flex: 0 1 350px;
+    min-width: 0;
+}
+
+.lp-card h3 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    line-height: 1.2;
+}
+
+.lp-card-meta {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-style: italic;
+}
+
+.lp-card-text {
+    margin: 0;
+    line-height: 1.5;
+}
+
+.lp-card-text a {
+    white-space: nowrap;
+}
+
+.lp-close {
+    margin: 14px 0 0;
+    text-align: center;
+}
+
+/* ---- The footer ----------------------------------------------------------------------------------- */
 
 .lp-footer {
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-    max-width: 760px;
-    margin: 28px auto 0;
-    color: #6f6857;
-    font-size: 13px;
+    padding: 26px 0 26px;
+    color: #fff;
+    font-size: 11px;
+    text-align: center;
+    text-shadow: 1px 1px 0 #000;
 }
 
-/* A phone: the count and the links drop under the world's name. */
-@media (max-width: 560px) {
-    .lp-header {
-        padding-top: 32px;
+.lp-foot-mark {
+    display: block;
+    width: 32px;
+    height: 32px;
+    margin: 0 auto 8px;
+}
+
+.lp-foot-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 8px;
+    margin: 0 0 6px;
+}
+
+.lp-footer p {
+    margin: 4px 0;
+}
+
+.lp-ext {
+    width: 11px;
+    height: 11px;
+    margin-left: 3px;
+    vertical-align: -1px;
+}
+
+.lp-footer .lp-disclaimer {
+    max-width: 560px;
+    margin: 8px auto 0;
+    color: var(--lp-muted);
+    font-style: italic;
+}
+
+/* ---- Narrower screens ----------------------------------------------------------------------------- */
+
+/* A column narrower than the old-school one: the boxes and the buttons share what there is. */
+@media (max-width: 914px) {
+    .lp-home {
+        grid-template-columns: 250px minmax(0, 1fr);
+        column-gap: 20px;
+        padding-left: 0;
+    }
+}
+
+/* The pillars still show: a wider edge keeps the blocks 14 px clear of their vines. */
+@media (min-width: 760px) and (max-width: 914px) {
+    .lp-column {
+        padding-right: 62px;
+        padding-left: 62px;
+    }
+}
+
+/* Too narrow for the stone buttons (472 px) beside the boxes: the buttons and the picture first, then the boxes side by side. */
+@media (max-width: 879px) {
+    .lp-home {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 30px;
     }
 
-    .lp-masthead {
-        padding: 14px 20px 12px;
+    .lp-home-nav,
+    .lp-home-main {
+        grid-column: auto;
+        grid-row: auto;
     }
 
-    .lp-masthead h1 {
-        font-size: 30px;
+    .lp-home-main {
+        padding-top: 0;
     }
 
-    .lp-world {
-        grid-template-columns: 14px minmax(0, 1fr);
+    .lp-manual {
+        margin-bottom: 14px;
     }
 
-    .lp-world-count,
-    .lp-world-links {
-        grid-column: 2;
+    .lp-promo {
+        margin-top: 0;
+    }
+
+    .lp-home-nav {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 26px 15px;
+        align-items: start;
+    }
+}
+
+/* A phone or a narrow window: no pillars, a 16 px edge. */
+@media (max-width: 759px) {
+    .lp-column {
+        padding: 1px 16px 0;
+    }
+
+    .lp-column::before,
+    .lp-column::after {
+        display: none;
+    }
+
+    .lp-strip {
+        margin-top: 8px;
+    }
+
+    .lp-ws {
+        padding: 18px 4px 6px;
+    }
+
+    .lp-scroll {
+        margin-top: 36px;
+    }
+
+    .lp-paper {
+        padding: 36px 30px 30px;
+    }
+
+    /* Links stacked in a box are 24 px tall to a finger. */
+    .lp-links a,
+    .lp-wb-row,
+    .lp-wb-all {
+        padding-top: 4px;
+        padding-bottom: 4px;
+    }
+
+    .lp-links .lp-icon,
+    .lp-wb-all .lp-icon {
+        top: 4px;
+    }
+}
+
+/* The table keeps the world, its ping and Play; the other facts go under the world's name. */
+@media (max-width: 699px) {
+    .lp-ws-table .lp-ws-players,
+    .lp-ws-table .lp-ws-loc,
+    .lp-ws-table .lp-ws-type,
+    .lp-ws-table .lp-ws-act {
+        display: none;
+    }
+
+    .lp-ws-more {
+        display: block;
+    }
+
+    .lp-ws-sortpick {
+        display: inline-flex;
+    }
+
+    .lp-ws-table td {
+        padding: 5px 5px;
+    }
+
+    .lp-ws-table .lp-ws-fav {
+        vertical-align: top;
+        padding-top: 4px;
+    }
+}
+
+@media (max-width: 520px) {
+    .lp-stones {
+        width: 100%;
+    }
+
+    /* The label stays inside the riveted frame (14 px): a long one wraps to two lines. */
+    .lp-stones .lp-stone {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+        height: 96px;
+        padding: 12px 15px;
+        font-size: 15px;
+    }
+
+    .lp-paper {
+        padding: 30px 18px 24px;
+    }
+
+    .lp-welcome {
+        font-size: 26px;
+    }
+
+    .lp-card {
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .lp-card-body {
+        flex: none;
+        width: 100%;
+    }
+
+    .lp-cap {
+        padding: 22px 8px 7px 10px;
+    }
+
+    .lp-cap-world {
+        font-size: 13px;
+    }
+
+    .lp-ws-filters {
+        gap: 6px 12px;
+    }
+}
+
+/* A small phone: the strip shows the mark alone, so the links keep one line. */
+@media (max-width: 479px) {
+    .lp-strip-logo {
+        display: none;
+    }
+
+    .lp-strip-mark {
+        display: block;
+    }
+
+    .lp-strip-links {
+        gap: 2px 12px;
     }
 }

@@ -13,11 +13,31 @@
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="theme-color" content="#0d0c1c" />
+    <!-- Ours: Kat-Net's page colour (kat-net.us), the same as the installed app's in site.webmanifest. -->
+    <meta name="theme-color" content="#0a0a0f" />
+    <!-- Ours: what search results and link previews say. No experience rate: the worlds differ. -->
     <meta
       name="description"
-      content="Kat-Net: a free 10x Old School RuneScape private server you play in your browser."
+      content="Kat-Net RSPS: a free Old School RuneScape private server you play in your web browser. Nothing to download."
     />
+    <!--
+      Ours: link previews (Discord, X, Slack). Their crawlers read these tags as they are, without
+      running the app, so every path shares the front page's card (public/og-image.png, 1200x630).
+    -->
+    <meta property="og:site_name" content="Kat-Net RSPS" />
+    <meta property="og:title" content="Kat-Net RSPS" />
+    <meta
+      property="og:description"
+      content="Kat-Net RSPS: a free Old School RuneScape private server you play in your web browser. Nothing to download."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://rs.kat-net.us/" />
+    <meta property="og:image" content="https://rs.kat-net.us/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Kat-Net RSPS logo on a stone wall: play in your browser, nothing to download, rs.kat-net.us" />
+    <meta name="twitter:card" content="summary_large_image" />
     <!--
       Notice the use of %PUBLIC_URL% in the tags above.
       It will be replaced with the URL of the `public` folder during the build.
@@ -27,7 +47,8 @@
       work correctly both with client-side routing and a non-root public URL.
       Learn how to configure a non-root public URL by running `npm run build`.
     -->
-    <title>Kat-Net</title>
+    <!-- Ours: the site's full name (BRAND_FULL_NAME in config/brand.ts); the pages may set their own once they run. -->
+    <title>Kat-Net RSPS</title>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>

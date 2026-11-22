@@ -25,6 +25,8 @@
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
+import http from "node:http";
+import https from "node:https";
 
 /** How long a world's answer is kept, and how long it is given to answer. */
 export const STATUS_TTL_MS = 20_000;
@@ -209,9 +211,72 @@ export function createStatusBoard(ask, now = () => Date.now(), masterUrl = undef
     };
 }
 
-/** GET an http(s) JSON address with a time limit. */
-export async function fetchJson(url, timeoutMs = STATUS_TIMEOUT_MS) {
-    const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: { Accept: "application/json" }, redirect: "error" });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return response.json();
+/**
+ * The ports browsers will not connect to, WebSockets included: the Fetch standard's "bad ports"
+ * (the same list Node's fetch refuses). A world at one of them can only be played through the
+ * master, at /w/<id>, whether or not it answers on https.
+ */
+const BAD_PORTS = new Set([1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101, 102, 103, 104, 109, 110, 111,
+    113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179, 389, 427, 465, 512, 513, 514, 515, 526, 530, 531, 532, 540, 548, 554, 556, 563, 587, 601,
+    636, 989, 990, 993, 995, 1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080]);
+/** Whether browsers refuse the port of a host[:port] address (world 5's :6000 is one). */
+export const browserRefuses = (address) => BAD_PORTS.has(Number(String(address ?? "").split(":")[1]));
+
+/** The most a JSON answer may be: a world's status is a few hundred bytes, the master's list a few kB. */
+export const FETCH_MAX_BYTES = 1_048_576;
+
+/**
+ * GET an http(s) JSON address with a time limit: resolves to the parsed answer. An answer that is
+ * not 2xx (a redirect is not followed), one over FETCH_MAX_BYTES, one that is not JSON, and one
+ * not all there within `timeoutMs` are errors, and nothing of them is left open.
+ *
+ * Not fetch: Node's fetch refuses the bad ports above before it even connects, so world 5 (UK, at
+ * :6000) always showed as offline although it was up and played (carry() in front.mjs uses
+ * http.request, which has no such list). An https address's certificate is checked as ever.
+ */
+export function fetchJson(url, timeoutMs = STATUS_TIMEOUT_MS) {
+    return new Promise((resolve, reject) => {
+        const address = new URL(url);
+        const client = address.protocol === "https:" ? https : address.protocol === "http:" ? http : null;
+        if (!client) throw new Error(`Not an http(s) address: ${address.protocol}`);
+        let settled = false;
+        let timer;
+        const settle = (error, answer) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            if (!error) return resolve(answer);
+            request.destroy(); // and its socket
+            reject(error);
+        };
+        // A connection of its own, closed after the answer: a world is asked every twenty seconds
+        // at most, so there is nothing to reuse. The User-Agent fetch sent (Cloudflare, in front of
+        // the master, may turn away a request without one), and no compression, which fetch undid.
+        const request = client.get(address, { agent: false, headers: { Accept: "application/json", "Accept-Encoding": "identity", "User-Agent": "node" } }, (response) => {
+            response.on("error", settle);
+            response.on("close", () => settle(new Error("The answer was cut short.")));
+            const status = response.statusCode ?? 0;
+            if (status < 200 || status > 299) return settle(new Error(`HTTP ${status}`));
+            const tooBig = () => new Error(`The answer is over ${FETCH_MAX_BYTES} bytes.`);
+            if (Number(response.headers["content-length"]) > FETCH_MAX_BYTES) return settle(tooBig());
+            const chunks = [];
+            let size = 0;
+            response.on("data", (chunk) => {
+                size += chunk.length;
+                if (size > FETCH_MAX_BYTES) settle(tooBig());
+                else chunks.push(chunk);
+            });
+            response.on("end", () => {
+                let answer;
+                try {
+                    answer = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+                } catch {
+                    return settle(new Error("The answer is not JSON."));
+                }
+                settle(null, answer);
+            });
+        });
+        request.on("error", settle);
+        timer = setTimeout(() => settle(new Error(`No answer within ${timeoutMs} ms.`)), timeoutMs);
+    });
 }

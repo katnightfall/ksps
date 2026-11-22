@@ -9,7 +9,7 @@
  *   POST   /admin/api/default             { id }: the world the master's bare address plays
  *   POST   /admin/api/worlds              make a world on the panel
  *   POST   /admin/api/worlds/external     add a world that already runs somewhere, by its address
- *   PATCH  /admin/api/worlds/<id>         its listing: name, address, secure, description, listed
+ *   PATCH  /admin/api/worlds/<id>         its listing: name, address, secure, description, location, listed
  *   POST   /admin/api/worlds/<id>/power   { signal: start | stop | restart | kill }
  *   POST   /admin/api/power-all           { signal: start | stop | restart }: every world made here
  *   POST   /admin/api/reset-accounts      { confirm: "RESET" }: a fresh start on every world
@@ -267,13 +267,13 @@ export function createAdmin(options) {
     function addExternal(body) {
         if (storage) throw new Refusal(503, storage);
         const name = text(body?.name, 40);
-        const entry = cleanWorld({ name, world: text(body?.world, 40) || name, address: text(body?.address, 255), secure: body?.secure === true, description: text(body?.description, 160) });
+        const entry = cleanWorld({ name, world: text(body?.world, 40) || name, address: text(body?.address, 255), secure: body?.secure === true, description: text(body?.description, 160), location: text(body?.location, 40) });
         if (!entry) throw new Refusal(400, "Give a name and an address like play.example.com or 203.0.113.10:5000 (no http://, no path).");
         const used = taken();
         if (used.names.has(entry.name.toLowerCase()) || used.names.has(entry.world.toLowerCase())) throw new Refusal(409, `There is already a world called "${entry.name}".`);
         let id = slug(entry.name);
         for (let n = 2; used.ids.has(id); n++) id = `${slug(entry.name).slice(0, 36)}-${n}`;
-        return registry.add({ id, name: entry.name, world: entry.world, address: entry.address, secure: entry.secure, description: entry.description, listed: true, createdAt: new Date(now()).toISOString() });
+        return registry.add({ id, name: entry.name, world: entry.world, address: entry.address, secure: entry.secure, description: entry.description, location: entry.location ?? "", listed: true, createdAt: new Date(now()).toISOString() });
     }
 
     function managed(id) {
@@ -291,12 +291,15 @@ export function createAdmin(options) {
             address: body?.address === undefined ? record.address : text(body.address, 255),
             secure: body?.secure === undefined ? record.secure : body.secure === true,
             description: body?.description === undefined ? record.description : text(body.description, 160),
+            // Where it is hosted, which the world select shows with a flag: at first a made world's
+            // node name ("SD"), so it is the owner's to correct. Empty takes it off.
+            location: body?.location === undefined ? record.location : text(body.location, 40),
         };
         const entry = cleanWorld(next);
         if (!entry) throw new Refusal(400, "The name or the address is not usable (an address is like play.example.com or 203.0.113.10:5000).");
         const others = [...options.projectWorlds(), ...registry.all()].filter((world) => world.id !== id);
         if (others.some((world) => String(world.name).toLowerCase() === entry.name.toLowerCase())) throw new Refusal(409, `There is already a world called "${entry.name}".`);
-        return registry.update(id, { name: entry.name, world: entry.world, address: entry.address, secure: entry.secure, description: entry.description, listed: body?.listed === undefined ? record.listed !== false : body.listed === true });
+        return registry.update(id, { name: entry.name, world: entry.world, address: entry.address, secure: entry.secure, description: entry.description, location: entry.location ?? "", listed: body?.listed === undefined ? record.listed !== false : body.listed === true });
     }
 
     async function power(id, body) {

@@ -1,3 +1,4 @@
+import { listsRelayWorlds } from "../../../../config/clientEnv";
 import type { LoginState } from "../../LoginState";
 import type { LoginRendererHost, RenderContext } from "../host";
 import {
@@ -59,8 +60,11 @@ export function drawServerListOverlay(host: LoginRendererHost, ctx: RenderContex
         const col2X = panelX + SERVER_LIST_OWNER_COLUMN_START;
         const col3X = panelX + SERVER_LIST_PLAYERS_COLUMN_START;
         const headerTextY = panelY + 20;
+        // Ours: with only our own worlds listed (listsRelayWorlds), the middle column says where
+        // each world is (the list's location), not who owns it: our worlds have no owner to show.
+        const relayWorlds = listsRelayWorlds();
         drawText(host, ctx, host.fontBold12, "Server Name", col1X, headerTextY, 0xffcc00);
-        drawText(host, ctx, host.fontBold12, "Owner", col2X, headerTextY, 0xffcc00);
+        drawText(host, ctx, host.fontBold12, relayWorlds ? "Owner" : "Location", col2X, headerTextY, 0xffcc00);
         drawText(host, ctx, host.fontBold12, "Players", col3X, headerTextY, 0xffcc00);
 
         // Separator line
@@ -130,13 +134,15 @@ export function drawServerListOverlay(host: LoginRendererHost, ctx: RenderContex
                     textY,
                     0xffffff,
                 );
+                // Ours: the world's location in place of its owner (relayWorlds, above).
+                const middle = relayWorlds ? server.ownerUsername : server.location;
                 drawText(host, 
                     ctx,
                     host.fontPlain12,
-                    ellipsis(host, server.ownerUsername ?? "—", ownerMaxW),
+                    ellipsis(host, middle ?? "—", ownerMaxW),
                     col2X,
                     textY,
-                    server.ownerUsername ? 0xffcc00 : 0x777777,
+                    middle ? (relayWorlds ? 0xffcc00 : 0xcccccc) : 0x777777,
                 );
                 if (server.playerCount === null) {
                     drawText(host, ctx, host.fontPlain12, "Offline", col3X, textY, 0xff0000);
@@ -151,7 +157,8 @@ export function drawServerListOverlay(host: LoginRendererHost, ctx: RenderContex
         ctx.restore();
 
         // Discord notice
-        drawCenteredText(host, 
+        // Ours: not with only our own worlds listed: a world published there would not show here.
+        if (relayWorlds) drawCenteredText(host,
             ctx,
             host.fontPlain12!,
             "Register on RSPS.app to publish your own world",

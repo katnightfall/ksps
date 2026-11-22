@@ -17,7 +17,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { createStatusBoard, fetchJson, loadWorlds } from "../worlds.mjs";
+import { browserRefuses, createStatusBoard, fetchJson, loadWorlds } from "../worlds.mjs";
 import { masterResetId } from "../reset-accounts.mjs";
 import { createAdmin, MIN_PASSWORD } from "./admin.mjs";
 import { createCharacterStore, createSyncApi } from "./characters.mjs";
@@ -96,6 +96,9 @@ const statusBoard = createStatusBoard(async (world) => {
 // Whether a world answers on https at its address, asked at most every two minutes per address.
 const httpsSeen = new Map();
 async function answersHttps(address) {
+    // Never for a port browsers refuse (world 5 is at :6000): listed there, nobody could play it,
+    // so it stays played through us. fetchJson used to refuse such a port itself.
+    if (browserRefuses(address)) return false;
     const kept = httpsSeen.get(address);
     if (kept && Date.now() - kept.at < 120_000) return kept.ok;
     const ok = await fetchJson(`https://${address}/api/world-status`, 2_500).then(() => true, () => false);

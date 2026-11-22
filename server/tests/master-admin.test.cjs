@@ -312,6 +312,63 @@ test("a world that runs elsewhere is added by its address, edited, unlisted and 
   assert.equal(m.panel.calls.length, calls, "the panel is not asked to delete anything");
 });
 
+// The owner's ask (2026-11-21): the world select shows each world's flag from its location, which
+// was its node's name as the world was made ("SD", a misspelt "United Kindom") and could not be changed.
+test("a world's location is the owner's to edit: set, cleaned, capped and taken off, and the lists say so", async (t) => {
+  const m = await master(t);
+  const { listedFrom } = await load("master/registry.mjs");
+  const { createStatusBoard, serverList } = await load("worlds.mjs");
+  await m.signIn();
+  await m.call("POST", "worlds", { name: "Chicago", place: "location-1" });
+  const shown = async () => (await m.call("GET", "state")).body.worlds.find((world) => world.id === "chicago").location;
+  assert.equal(await shown(), "Dallas 8", "at first its node's name, which the edit form shows");
+
+  const edited = await m.call("PATCH", "worlds/chicago", { location: "United Kingdom" });
+  assert.equal(edited.status, 200);
+  assert.equal(edited.body.location, "United Kingdom");
+  assert.equal(await shown(), "United Kingdom");
+  // What the lists are made from (deploy/front.mjs): /worlds.json for the landing page, /servers.json
+  // for the game's world picker, and /world-list.json for the worlds.
+  const board = createStatusBoard(async () => ({ players: 0, bots: 125, experienceRate: 10 }), undefined, "");
+  const landing = async () => (await board(listedFrom(m.registry.all()))).worlds.find((world) => world.id === "chicago");
+  assert.deepEqual(await landing(), { id: "chicago", name: "Chicago", description: "A new world.", here: false, location: "United Kingdom",
+    home: "/play?world=chicago", play: "/play?world=chicago", hiscores: "/hiscores?world=chicago", online: true, players: 0, bots: 125, experienceRate: 10 });
+  assert.equal(serverList(listedFrom(m.registry.all()), { host: "rs.kat-net.us", secure: true })[0].location, "United Kingdom");
+  assert.equal(listedFrom(m.registry.all())[0].location, "United Kingdom");
+
+  // Cleaned as the other text is: control characters out, trimmed, at most 40 characters.
+  await m.call("PATCH", "worlds/chicago", { location: "  South\u0000 Dakota,\u0007 US\n " });
+  assert.equal(m.registry.get("chicago").location, "South Dakota, US");
+  await m.call("PATCH", "worlds/chicago", { location: "L".repeat(50) });
+  assert.equal(m.registry.get("chicago").location, "L".repeat(40));
+  assert.equal(await shown(), "L".repeat(40));
+  // Kept as it is when the rest of the listing is edited (and by a page from before the field).
+  await m.call("PATCH", "worlds/chicago", { location: "South Dakota" });
+  await m.call("PATCH", "worlds/chicago", { description: "moved", listed: true });
+  assert.equal(m.registry.get("chicago").location, "South Dakota");
+  assert.equal((await landing()).location, "South Dakota");
+
+  // Empty takes it off, everywhere; so does anything that is not words.
+  for (const location of ["", "   ", "\u0000\u0007", 42, null]) {
+    await m.call("PATCH", "worlds/chicago", { location: "United Kingdom" });
+    assert.equal((await m.call("PATCH", "worlds/chicago", { location })).status, 200);
+    assert.equal(m.registry.get("chicago").location, "", JSON.stringify(location));
+  }
+  assert.equal(await shown(), "");
+  assert.equal("location" in (await landing()), false);
+  assert.equal("location" in serverList(listedFrom(m.registry.all()))[0], false);
+  assert.equal("location" in listedFrom(m.registry.all())[0], false);
+
+  // A world added by its address may be given one at once; the project's own worlds are edited in git.
+  const added = await m.call("POST", "worlds/external", { name: "Friends", address: "203.0.113.10:5000", location: " United Kingdom\u0007 " });
+  assert.equal(added.status, 201);
+  assert.equal(added.body.location, "United Kingdom");
+  const friends = (await board(listedFrom(m.registry.all()))).worlds.find((world) => world.id === "friends");
+  assert.equal(friends.location, "United Kingdom");
+  assert.equal((await m.call("POST", "worlds/external", { name: "Plain", address: "203.0.113.11:5000" })).body.location, "", "none unless one is given");
+  assert.equal((await m.call("PATCH", "worlds/kat-net", { location: "Dallas" })).status, 403);
+});
+
 test("with no panel set up the page still lists and adds worlds, and says what is missing", async (t) => {
   const m = await master(t, { panelEnv: { PTERO_URL: "https://panel.example.com" } });
   await m.signIn();

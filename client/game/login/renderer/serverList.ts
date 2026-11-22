@@ -1,7 +1,11 @@
 import {
     getConfiguredDefaultServer,
     getConfiguredServers,
+    getDefaultServerAddress,
+    getDefaultServerName,
+    getDefaultServerSecure,
     getWebRtcRelayConfig,
+    listsRelayWorlds,
 } from "../../../config/clientEnv";
 import { SERVER_LIST_URL } from "./constants";
 import type { LoginRendererHost } from "./host";
@@ -218,6 +222,26 @@ function probeWebSocket(url: string, timeoutMs: number) {
     
 }
 
+/** Ours: an address on the player's own machine, as filterServersForCurrentHost tells one. */
+function isLoopbackAddress(address: string): boolean {
+    return /^(localhost|127\.0\.0\.1|\[::1\])(:|$)|^::1$/.test(address.trim().toLowerCase());
+}
+
+/**
+ * Ours. With only our own worlds listed (listsRelayWorlds), a page away from the machine that
+ * runs the server always lists a world it can reach. When /servers.json fails or comes empty,
+ * the list would keep its localhost "Local Development" entry (FALLBACK_SERVERS), and a list of
+ * only localhost worlds is left out there, which leaves none. Either way it gets the build's
+ * default world instead, the one the login screen starts on: on our site the page's own
+ * address, which the master carries to its default world.
+ */
+function withDefaultServer(servers: ServerListEntry[]): ServerListEntry[] {
+    if (listsRelayWorlds() || typeof window === "undefined") return servers;
+    if (isLoopbackAddress(window.location?.hostname ?? "")) return servers;
+    if (servers.some((server) => !isLoopbackAddress(server.address))) return servers;
+    return [serverEntry({ name: getDefaultServerName(), address: getDefaultServerAddress(), secure: getDefaultServerSecure() })];
+}
+
 export async function fetchServerList(host: LoginRendererHost): Promise<void> {
 
         if (host.serverListFetched) return;
@@ -244,6 +268,8 @@ export async function fetchServerList(host: LoginRendererHost): Promise<void> {
         } catch {
             // keep fallback
         }
+        // Ours: a world the page can reach in place of the localhost fallback (withDefaultServer).
+        host.serverList = withDefaultServer(host.serverList);
         host.serverListFetched = true;
     
 }
@@ -283,7 +309,9 @@ export function refreshServerList(host: LoginRendererHost): Promise<void> {
 
         // The board after the probes: it knows more than they do, so its word is the last.
         const probes = Promise.all(promises).then(() => fetchWorldBoard(visibleServers));
-        const done = Promise.all([probes, discoverRelayWorlds()]).then(([, discovered]) => {
+        // Ours: with only our own worlds listed (listsRelayWorlds), the relay directory is not asked.
+        const discovering = listsRelayWorlds() ? discoverRelayWorlds() : Promise.resolve<ServerListEntry[]>([]);
+        const done = Promise.all([probes, discovering]).then(([, discovered]) => {
             host.serverList = replaceRelayWorlds(visibleServers, discovered);
         }).catch(() => {}).finally(() => {
             host.probing = false;

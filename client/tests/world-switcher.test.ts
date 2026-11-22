@@ -42,6 +42,10 @@ const onNewYork = { serverAddress: "rs.example/w/new-york", serverSecure: true, 
         ["node 3", "Bring us de gold", UNKNOWN], [undefined, "Kat-Net", UNKNOWN], ["", "", UNKNOWN],
         // Our live worlds: a stated location no table knows, and the country in capitals in the name.
         ["SD", "4 - Kat-Net - US SD", UNITED_STATES], ["United Kindom", "5 - Kat-Net - UK", UNITED_KINGDOM],
+        // A US state by name is the United States, alone or in a name; Georgia is a country too, so it is no flag.
+        ["South Dakota", "", UNITED_STATES], ["South Dakota", "Kat-Net", UNITED_STATES], ["Sioux Falls, South Dakota", "", UNITED_STATES],
+        ["Ohio 2", "", UNITED_STATES], ["West Virginia", "", UNITED_STATES], ["District of Columbia", "", UNITED_STATES],
+        [undefined, "Kat-Net Montana", UNITED_STATES], ["Georgia", "", UNKNOWN],
     ] as [string | undefined, string, number][]) {
         assert.equal(worldLocation(location, name), expected, `${location} / ${name}`);
     }

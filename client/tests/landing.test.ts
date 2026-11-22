@@ -21,8 +21,9 @@ test("the worlds are read as the front door sends them", () => {
             hiscores: "https://two.example.com/hiscores", online: false, players: null, bots: null },
     ] });
     assert.equal(worlds.length, 2);
-    assert.deepEqual(worlds[0], { id: "kat-net", name: "Kat-Net", description: "10x custom", here: true, home: "/", play: "/play",
-        hiscores: "/hiscores", online: true, players: 3, bots: 1475, experienceRate: 10 });
+    assert.deepEqual(worlds[0], { id: "kat-net", number: 1, name: "Kat-Net", description: "10x custom", location: "", here: true, isDefault: false,
+        home: "/", play: "/play", hiscores: "/hiscores", online: true, players: 3, bots: 1475, experienceRate: 10 });
+    assert.equal(worlds[1].number, 2);
     assert.equal(worlds[1].play, "https://two.example.com/play");
     assert.equal(worlds[1].online, false);
 });
@@ -34,11 +35,42 @@ test("an answer that is not what we expect never becomes a link or a number on t
         "a string",
         { name: "No id" },
     ] });
-    assert.deepEqual(world, { id: "x", name: "World", description: "", here: false, home: "/", play: "/play", hiscores: "/hiscores",
-        online: false, players: null, bots: null, experienceRate: undefined });
+    assert.deepEqual(world, { id: "x", number: 1, name: "World", description: "", location: "", here: false, isDefault: false, home: "/", play: "/play",
+        hiscores: "/hiscores", online: false, players: null, bots: null, experienceRate: undefined });
     assert.equal(readWorlds({ worlds: [null, "a string", { name: "No id" }] }).length, 0);
     assert.deepEqual(readWorlds(null), []);
     assert.deepEqual(readWorlds({ worlds: "none" }), []);
+    // "//host" is another site's address to a browser (//3232235777/ is https://192.168.1.1/), never one of this site's paths.
+    for (const link of ["//3232235777/", "//evilcom", "//evil.example.com/play", "/\\evil.example.com", "///evilcom"]) {
+        const [read] = readWorlds({ worlds: [{ id: "x", play: link, home: link, hiscores: link }] });
+        assert.deepEqual([read.play, read.home, read.hiscores], ["/play", "/", "/hiscores"], link);
+    }
+    assert.equal(readWorlds({ worlds: [{ id: "x", play: "/play//x" }] })[0].play, "/play//x", "a path of this site with a double slash in it is still this site's");
+});
+
+test("each world keeps its number, its place in the list as sent, even when one before it is dropped", () => {
+    // The number /servers.json gives each world and the game's World Switcher shows.
+    const worlds = readWorlds({ worlds: [null, { id: "a" }, "a string", { id: "b" }, { name: "No id" }, { id: "c" }] });
+    assert.deepEqual(worlds.map((world) => [world.id, world.number]), [["a", 2], ["b", 4], ["c", 6]]);
+});
+
+test("a world's location is kept only as plain text, and only a world marked default: true is the default", () => {
+    const location = (value: unknown) => readWorlds({ worlds: [{ id: "w", location: value }] })[0].location;
+    assert.equal(location("Dallas"), "Dallas");
+    assert.equal(location("United Kindom"), "United Kindom", "as written: a typo is the owner's to fix");
+    assert.equal(location("x".repeat(40)), "x".repeat(40));
+    assert.equal(location("x".repeat(41)), "", "longer than the game's list takes");
+    for (const control of ["Dal\nlas", "Dal\u0000las", "Dal\u001blas", "Dal\u007flas"]) assert.equal(location(control), "", JSON.stringify(control));
+    assert.equal(location(""), "");
+    assert.equal(location(undefined), "");
+    assert.equal(location(5), "");
+    assert.equal(location({ name: "Dallas" }), "");
+
+    const isDefault = (value: unknown) => readWorlds({ worlds: [{ id: "w", default: value }] })[0].isDefault;
+    assert.equal(isDefault(true), true);
+    assert.equal(isDefault("true"), false);
+    assert.equal(isDefault(1), false);
+    assert.equal(isDefault(undefined), false);
 });
 
 test("who is on a world, in words", () => {

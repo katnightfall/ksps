@@ -14,6 +14,7 @@ import {
     getDefaultServerName,
     getDefaultServerSecure,
     isMapEditorUrl,
+    listsRelayWorlds,
 } from "../../config/clientEnv";
 import { isIosStandalonePwa } from "../../common/utils/DeviceUtil";
 import {
@@ -112,6 +113,14 @@ export class LoginState {
         }
         let lastServer = getClientPreference("lastServer");
         if (!lastServer) return;
+
+        // Ours: a world from the public relay directory (somebody else's), picked before this build
+        // listed only our own worlds (listsRelayWorlds), is forgotten as a localhost one is below:
+        // the login screen starts on our default world.
+        if (!listsRelayWorlds() && (lastServer.transport === "webrtc" || lastServer.signalUrl || lastServer.worldId)) {
+            updateClientPreferences({ lastServer: undefined });
+            return;
+        }
 
         // A saved "localhost" target is only valid when the page itself is local.
         // Otherwise remote clients (e.g. iPhone on xrsps.online) dial ws://localhost and fail.

@@ -1,11 +1,11 @@
 {
-  "name": "Kat-Net",
+  "name": "Kat-Net RSPS",
   "short_name": "Kat-Net",
   "start_url": "/play",
   "scope": "/",
   "display": "standalone",
   "orientation": "landscape",
-  "description": "RuneScape typescript client rebuilt for the web.",
+  "description": "Kat-Net RSPS: a free Old School RuneScape private server you play in your web browser. Nothing to download.",
   "icons": [
     {
       "src": "web-app-manifest-192x192.png",
@@ -20,6 +20,6 @@
       "purpose": "maskable"
     }
   ],
-  "theme_color": "#0d0c1c",
-  "background_color": "#0d0c1c"
+  "theme_color": "#0a0a0f",
+  "background_color": "#0a0a0f"
 }

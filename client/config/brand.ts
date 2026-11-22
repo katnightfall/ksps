@@ -5,3 +5,10 @@
  * public/favicon/site.webmanifest) and say the same.
  */
 export const BRAND_NAME = "Kat-Net";
+
+/**
+ * The site's full name, for the places that introduce it rather than name a world: the front
+ * page's logo and its accessible name, the page title and link previews (public/index.html), and
+ * the installed app (public/favicon/site.webmanifest). Game and world names keep BRAND_NAME.
+ */
+export const BRAND_FULL_NAME = "Kat-Net RSPS";

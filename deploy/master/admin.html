@@ -35,6 +35,7 @@ input[type=text], input[type=password], input[type=number], select { width: 100%
 input:focus, select:focus { outline: 1px solid var(--gold); }
 label { display: block; color: var(--quiet); font-size: 13px; }
 label > span { display: block; margin-bottom: 3px; }
+label > small { display: block; margin-top: 3px; color: var(--dim); font-size: 12px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 14px; }
 .wide { grid-column: 1 / -1; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
@@ -116,6 +117,7 @@ label > span { display: block; margin-bottom: 3px; }
           <label><span>The world's own name (its "World name" setting)</span><input type="text" name="world" maxlength="40" placeholder="same as the name"></label>
           <label><span>Address (no http://)</span><input type="text" name="address" maxlength="255" placeholder="play.example.com or 203.0.113.10:5000" required></label>
           <label><span>Description</span><input type="text" name="description" maxlength="160"></label>
+          <label><span>Location</span><input type="text" name="location" maxlength="40" placeholder="United Kingdom"><small>Where the world is hosted. The world select shows its flag from this, e.g. Dallas, South Dakota, United Kingdom.</small></label>
         </div>
         <div class="row"><label class="check"><input type="checkbox" name="secure"> It answers on https</label><button type="submit">Add it</button></div>
         <p class="quiet">A world without https is played on this site (/play?world=...), which carries the game connection to it. So that it sees who is really connecting, set its egg's "Master address" to this site and its "Master proxy key" to this key, then restart it.
@@ -224,7 +226,8 @@ function worldRow(world) {
 }
 
 function editForm(world) {
-  const field = (label, name, value, extra = {}) => el("label", {}, [el("span", { textContent: label }), el("input", Object.assign({ type: "text", name, value: value ?? "" }, extra))]);
+  const field = (label, name, value, extra = {}, hint = "") => el("label", {}, [el("span", { textContent: label }), el("input", Object.assign({ type: "text", name, value: value ?? "" }, extra)),
+    hint ? el("small", { textContent: hint }) : null]);
   const secure = el("input", { type: "checkbox", name: "secure", checked: world.secure });
   const listed = el("input", { type: "checkbox", name: "listed", checked: world.listed });
   const form = el("form", { className: "edit" }, [
@@ -233,6 +236,7 @@ function editForm(world) {
       field("The world's own name", "world", world.world, { maxLength: 40 }),
       field("Address (no http://)", "address", world.address, { maxLength: 255, required: true }),
       field("Description", "description", world.description, { maxLength: 160 }),
+      field("Location", "location", world.location, { maxLength: 40 }, "Where the world is hosted. The world select shows its flag from this, e.g. Dallas, South Dakota, United Kingdom."),
     ]),
     el("div", { className: "row" }, [
       el("label", { className: "check" }, [secure, "It answers on https"]),
@@ -245,7 +249,7 @@ function editForm(world) {
     event.preventDefault();
     const data = new FormData(form);
     try {
-      await api("PATCH", "worlds/" + world.id, { name: data.get("name"), world: data.get("world"), address: data.get("address"), description: data.get("description"), secure: secure.checked, listed: listed.checked });
+      await api("PATCH", "worlds/" + world.id, { name: data.get("name"), world: data.get("world"), address: data.get("address"), description: data.get("description"), location: data.get("location"), secure: secure.checked, listed: listed.checked });
       editing = null;
       say("Saved.");
       await load();
