@@ -99,17 +99,33 @@ export function createPanel(settings, fetchImpl = fetch) {
         return out;
     }
 
+    /** The world egg's ids, by its name: every nest is asked for its eggs until one has it. */
+    async function findEgg() {
+        for (const nest of await all("/nests")) {
+            const found = (await all(`/nests/${nest.id}/eggs`)).find((candidate) => candidate.name === EGG_NAME);
+            if (found) return { eggId: found.id, nestId: nest.id };
+        }
+        throw new PanelError(404, `The panel has no egg named "${EGG_NAME}". Import deploy/pterodactyl/egg-kat-net-tsps.json (Admin > Nests > Import Egg), or set PTERO_EGG_ID and PTERO_NEST_ID.`);
+    }
+    // Found once and kept, since finding it costs a request per nest (the panel allows a user's
+    // keys about 240 a minute in all). Forgotten when the panel no longer has it (imported again).
+    let foundEgg = null;
+
     /** The world egg: its ids, image, start command and its variables' defaults. */
     async function egg() {
         let { eggId, nestId } = settings;
         if (!eggId || !nestId) {
-            for (const nest of await all("/nests")) {
-                const found = (await all(`/nests/${nest.id}/eggs`)).find((candidate) => candidate.name === EGG_NAME);
-                if (found) { eggId = found.id; nestId = nest.id; break; }
-            }
-            if (!eggId) throw new PanelError(404, `The panel has no egg named "${EGG_NAME}". Import deploy/pterodactyl/egg-kat-net-tsps.json (Admin > Nests > Import Egg), or set PTERO_EGG_ID and PTERO_NEST_ID.`);
+            foundEgg ??= await findEgg();
+            ({ eggId, nestId } = foundEgg);
         }
-        const found = (await app("GET", `/nests/${nestId}/eggs/${eggId}`, { query: { include: "variables" } })).attributes;
+        let answer;
+        try {
+            answer = await app("GET", `/nests/${nestId}/eggs/${eggId}`, { query: { include: "variables" } });
+        } catch (error) {
+            if (error.status === 404) foundEgg = null;
+            throw error;
+        }
+        const found = answer.attributes;
         const images = Object.values(found.docker_images ?? {});
         const environment = {};
         for (const variable of found.relationships?.variables?.data ?? []) environment[variable.attributes.env_variable] = variable.attributes.default_value ?? "";
@@ -127,7 +143,7 @@ export function createPanel(settings, fetchImpl = fetch) {
         const list = await all("/nodes", { include: "location" });
         return Promise.all(list.map(async (node) => {
             // null: the key may not read Allocations, so the free ports are not known.
-            const free = await freeAllocations(node.id).then((ports) => ports.length, () => null);
+            const free = await freeCount(node.id).catch(() => null);
             const location = node.relationships?.location?.attributes;
             const locationId = location?.id ?? node.location_id;
             return {
@@ -142,10 +158,11 @@ export function createPanel(settings, fetchImpl = fetch) {
     /**
      * The places a world can be made in: each location with its nodes' free ports added up
      * (null where they are not known). A location the panel will not name is called by its nodes.
+     * `list`: what nodes() gave, when the caller has it already, so the panel is not asked twice.
      */
-    async function places() {
+    async function places(list) {
         const byPlace = new Map();
-        for (const node of await nodes()) {
+        for (const node of list ?? await nodes()) {
             const place = byPlace.get(node.place) ?? { key: node.place, name: node.placeName, free: 0, nodes: [] };
             if (!node.maintenance) place.free = place.free === null || node.free === null ? null : place.free + node.free;
             place.nodes.push({ id: node.id, name: node.name, fqdn: node.fqdn, free: node.free, maintenance: node.maintenance });
@@ -194,8 +211,34 @@ export function createPanel(settings, fetchImpl = fetch) {
     }
 
     const inRange = (port) => settings.portRanges.length === 0 || settings.portRanges.some(([from, to]) => port >= from && port <= to);
-    async function freeAllocations(nodeId) {
-        return (await all(`/nodes/${nodeId}/allocations`)).filter((allocation) => !allocation.assigned && inRange(allocation.port));
+    // filter[server_id]=0: the panel lists only the ports no server has. One that ignores it lists
+    // them all, which the check on `assigned` below still sorts out.
+    const FREE = { "filter[server_id]": 0 };
+
+    /** A node's free ports, a page of a hundred at a time, stopping once there are `wanted` of them. */
+    async function freeAllocations(nodeId, wanted = Infinity) {
+        const out = [];
+        for (let page = 1, pages = 1; page <= pages && page <= 50 && out.length < wanted; page++) {
+            const answer = await app("GET", `/nodes/${nodeId}/allocations`, { query: { ...FREE, page, per_page: 100 } });
+            pages = answer?.meta?.pagination?.total_pages ?? 1;
+            out.push(...(answer?.data ?? []).map((entry) => entry.attributes).filter((allocation) => !allocation.assigned && inRange(allocation.port)));
+        }
+        return out;
+    }
+
+    /**
+     * How many ports a node has free: one request, the panel's own count of its free ports, where
+     * listing them is a request per hundred (a node of 1000 ports, ten). With a port range, or from
+     * a panel that does not filter or count, they are listed and counted here instead.
+     */
+    async function freeCount(nodeId) {
+        if (settings.portRanges.length === 0) {
+            const answer = await app("GET", `/nodes/${nodeId}/allocations`, { query: { ...FREE, per_page: 1 } });
+            const total = answer?.meta?.pagination?.total;
+            const first = answer?.data?.[0]?.attributes;
+            if (Number.isInteger(total) && (!first || first.assigned === false)) return total;
+        }
+        return (await freeAllocations(nodeId)).length;
     }
 
     /** The panel user the worlds belong to. */
@@ -217,7 +260,8 @@ export function createPanel(settings, fetchImpl = fetch) {
      */
     async function createWorld(world) {
         const [theEgg, owner, node] = await Promise.all([egg(), ownerId(), app("GET", `/nodes/${world.nodeId}`).then((answer) => answer.attributes)]);
-        const allocation = (await freeAllocations(world.nodeId)).find((candidate) => !claimed.has(candidate.id));
+        // One more than the ports other creates have claimed is enough to find one nobody has.
+        const allocation = (await freeAllocations(world.nodeId, claimed.size + 1)).find((candidate) => !claimed.has(candidate.id));
         if (!allocation) {
             const range = settings.portRanges.length ? ` in ${settings.portRanges.map(([from, to]) => (from === to ? from : `${from}-${to}`)).join(",")}` : "";
             throw new PanelError(409, `Node "${node.name}" has no free port${range}. Add allocations to it in the panel.`);

@@ -19,8 +19,12 @@ function listen(handler) {
   });
 }
 
-/** A panel with one egg and two nodes; it records what it is asked to do. */
-async function fakePanel(t) {
+/**
+ * A panel with one egg and two nodes; it records what it is asked to do. `filters`: it lists only
+ * the free ports when asked to (filter[server_id]=0), as the real one does; false, an older one that
+ * ignores the filter.
+ */
+async function fakePanel(t, { filters = true } = {}) {
   const calls = [];
   const servers = new Map();
   // limits.on: a key that may read Nodes and nothing else, and a client key the panel does not know.
@@ -64,7 +68,15 @@ async function fakePanel(t) {
       if (route === "/nests/5/eggs/15") return answer(200, { attributes: egg });
       if (route === "/nodes") return answer(200, list(nodes));
       if ((match = /^\/nodes\/(\d+)$/.exec(route))) return answer(200, { attributes: nodes.find((node) => node.id === Number(match[1])) });
-      if ((match = /^\/nodes\/(\d+)\/allocations$/.exec(route))) return answer(200, list(allocations[match[1]]));
+      if ((match = /^\/nodes\/(\d+)\/allocations$/.exec(route))) {
+        // A page at a time, each saying how many there are in all, as the panel's are.
+        const free = filters && searchParams.get("filter[server_id]") === "0";
+        const items = allocations[match[1]].filter((allocation) => !free || !allocation.assigned);
+        const perPage = Number(searchParams.get("per_page")) || 50;
+        const page = Number(searchParams.get("page")) || 1;
+        return answer(200, { data: items.slice((page - 1) * perPage, page * perPage).map((attributes) => ({ attributes })),
+          meta: { pagination: { total: items.length, per_page: perPage, current_page: page, total_pages: Math.max(1, Math.ceil(items.length / perPage)) } } });
+      }
       if (route === "/servers" && request.method === "GET") return answer(200, list([...servers.values()]));
       if (route === "/locations") return answer(200, list([{ id: 1, short: "dal" }, { id: 2, short: "nyc" }]));
       if (route === "/users") return answer(200, list([{ id: 42, email: searchParams.get("filter[email]") }]));
@@ -100,10 +112,10 @@ async function fakePanel(t) {
   return { url, calls, servers, allocations, limits };
 }
 
-async function master(t, { password = PASSWORD, panelEnv, masterOnly = false } = {}) {
+async function master(t, { password = PASSWORD, panelEnv, masterOnly = false, panelFilters = true } = {}) {
   const [{ createAdmin }, { createPanel, panelSettings }, { createRegistry }, { loadWorlds }] = await Promise.all([
     load("master/admin.mjs"), load("master/panel.mjs"), load("master/registry.mjs"), load("worlds.mjs")]);
-  const panelStub = await fakePanel(t);
+  const panelStub = await fakePanel(t, { filters: panelFilters });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "master-admin-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const settings = panelSettings(panelEnv ?? { PTERO_URL: panelStub.url, PTERO_APP_KEY: "app-key", PTERO_CLIENT_KEY: "client-key" });
@@ -199,6 +211,37 @@ test("the state: the project's worlds, the panel's egg and nodes with their free
   assert.deepEqual((await m.call("GET", "proxy-key")).body, { key: "test-proxy-key" });
   // The keys never reach the page.
   assert.ok(!JSON.stringify(body).includes("app-key") && !JSON.stringify(body).includes("client-key"));
+});
+
+test("a refresh asks the panel little: one request per node for its free ports, and the egg is looked for once", async (t) => {
+  // The panel allows a user's keys about 240 requests a minute in all. Listing a node's 1000 ports
+  // took ten, twice per refresh (nodes and places each asked), and a few refreshes ran it out.
+  const m = await master(t);
+  await m.signIn();
+  const count = (from, pattern) => m.panel.calls.slice(from).filter((call) => call.scope === "application" && pattern.test(call.route)).length;
+  let before = m.panel.calls.length;
+  const first = await m.call("GET", "state");
+  assert.deepEqual(first.body.panel.nodes.map((node) => node.free), [2, 1]);
+  assert.equal(count(before, /^\/nodes\/\d+\/allocations$/), 2 + 1, "one per node, and the permission check's");
+  assert.ok(m.panel.calls.slice(before).filter((call) => /\/allocations$/.test(call.route)).every((call) => call.key === "Bearer app-key"));
+  assert.ok(count(before, /^\/nests\/\d+\/eggs$/) > 1, "the first refresh looks through the nests for the egg");
+
+  m.tick(30_001);
+  before = m.panel.calls.length;
+  const second = await m.call("GET", "state");
+  assert.deepEqual(second.body.panel.egg, { id: 15, name: "Kat-Net TSPS" });
+  assert.equal(count(before, /^\/nests\/\d+\/eggs$/), 1, "only the permission check's: the egg's ids are kept");
+  assert.equal(count(before, /^\/nests\/5\/eggs\/15$/), 1);
+});
+
+test("a panel that ignores the free-port filter still has its free ports counted right", async (t) => {
+  const m = await master(t, { panelFilters: false });
+  await m.signIn();
+  const { body } = await m.call("GET", "state");
+  assert.deepEqual(body.panel.nodes.map((node) => [node.id, node.free]), [[1, 2], [2, 1]]);
+  const made = await m.call("POST", "worlds", { name: "Filterless", nodeId: "1" });
+  assert.equal(made.status, 201, JSON.stringify(made.body));
+  assert.equal(made.body.address, "dal8.example.com:5001", "the first port nobody has, not the taken 5000");
 });
 
 test("making a world: a server on the panel from our egg, told its name and its master, then on the list", async (t) => {

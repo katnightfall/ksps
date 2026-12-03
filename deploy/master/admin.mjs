@@ -154,7 +154,9 @@ export function createAdmin(options) {
         try {
             // The locations come from the nodes alone, so the picker fills in even while the key
             // is short of other permissions; what is short is listed beside it.
-            const [nodes, places, checked] = await Promise.all([panel.nodes(), panel.places(), panel.check()]);
+            // The nodes once, for both: each costs the panel a request per node.
+            const listed = panel.nodes();
+            const [nodes, places, checked] = await Promise.all([listed, listed.then((list) => panel.places(list)), panel.check()]);
             const problems = [...checked.problems];
             let egg = null;
             if (!checked.blocking) {
