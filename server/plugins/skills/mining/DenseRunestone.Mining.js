@@ -70,6 +70,8 @@ let api;
 let core;
 let findBestPickaxe;
 let xpMultiplier;
+// Ours: Mining's world setting "Mining:rocksNeverDeplete": on, the pillars never run out.
+let rocksNeverDeplete = () => false;
 let chiselSequence = null;
 const sessions = new Map();
 const respawns = new WeakMap();
@@ -216,7 +218,7 @@ function inMine(location) {
 function randomiseDepletion(player, random = Math.random) {
   respawns.delete(player);
   for (const stone of STONES) restore(player, stone);
-  if (random() < BOTH_ACTIVE_CHANCE) return;
+  if (rocksNeverDeplete() || random() < BOTH_ACTIVE_CHANCE) return;
   const stone = STONES[Math.min(STONES.length - 1, Math.floor(random() * STONES.length))];
   setVarbit(player, stone.varbit, 1);
   setVarbit(player, DEPLETED_STONE_VARBIT, stone.index);
@@ -247,7 +249,7 @@ function chipBlock(player, session, random = Math.random) {
   player.getPacketSender().sendSoundEffect(CHIP_SOUND, 1, 0, 1);
   player.getSkillManager().addExperiences(core.Skill.MINING, MINING_XP * xpMultiplier(player));
   player.getSkillManager().addExperiences(core.Skill.CRAFTING, CRAFTING_XP);
-  if (random() >= keepChance(level(player, core.Skill.MINING))) {
+  if (!rocksNeverDeplete() && random() >= keepChance(level(player, core.Skill.MINING))) {
     deplete(player, session, random);
     return;
   }
@@ -323,6 +325,7 @@ function attach(pluginApi, helpers) {
   core = pluginApi.core;
   findBestPickaxe = helpers.findBestPickaxe;
   xpMultiplier = helpers.xpMultiplier;
+  if (helpers.rocksNeverDeplete) rocksNeverDeplete = helpers.rocksNeverDeplete;
   api.onObjectInteraction(ACTIVE_NAME, { Chip: chip });
   api.onObjectInteraction(DEPLETED_NAME, { Check: check });
   api.onCustomEvent("player:interaction-cleared", interrupt);

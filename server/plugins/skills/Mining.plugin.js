@@ -358,6 +358,24 @@ const NO_ORE_IN_VEIN = "There is no ore currently available in this vein.";
 const ALL_ROCKS = [...ROCKS, ...ORE_VEINS, ...ESSENCE_ROCKS];
 
 const ROCK_BY_NAME = new Map(ALL_ROCKS.map((rock) => [rock.objectName, rock]));
+
+/**
+ * Ours: world setting "Mining:rocksNeverDeplete". Off is OSRS. On, no rock runs out: it stands
+ * after every ore, for players and bots alike, as essence rocks do, and is mined on until the
+ * backpack is full. A rock on a timer (barronite) starts a fresh one, a staged rock (Daeyalt) keeps
+ * its stage, the oozing water's wet rocks stay (CalcifiedWater). Motherlode Mine's veins
+ * (Veins.MotherlodeMine.js) and the dense runestones (DenseRunestone.Mining.js) ask it here too.
+ * Shooting stars still run out layer by layer.
+ */
+const ROCKS_STAND_CONFIG = "Mining:rocksNeverDeplete";
+let rocksStand = false;
+function setRocksNeverDeplete(value) {
+  rocksStand = value === true;
+}
+function rocksNeverDeplete() {
+  return rocksStand;
+}
+
 let activeSessions;
 const ACTIVE_MINERS = new Set();
 // The tick each player's skilling timer next allows a roll.
@@ -619,6 +637,8 @@ function nextStageId(rockObject, rock) {
 
 /** Depletes the rock unless content keeps it standing ("mining:deplete-rock", a league relic's four ores a rock); true when it went. */
 function depleteRock(player, rockObject, rock, heldByGloves = false) {
+  // Ours: "Mining:rocksNeverDeplete" (a rock on a timer ends up here: it starts a fresh one).
+  if (rocksStand) return false;
   // Preserve existing finite-yield/staged behavior until its relic interaction is established.
   const gloveSaveAdditive = heldByGloves && !rock.yield && !rock.stages;
   const event = { player, object: rockObject, rock: rock.objectName, handled: heldByGloves, gloveSaveAdditive };
@@ -642,6 +662,7 @@ function depleteRock(player, rockObject, rock, heldByGloves = false) {
  * Endless Harvest), asked for the oozing water that stops, which mines its wet rocks out whoever is there.
  */
 function minersKeepStanding(rockObject, rock) {
+  if (rocksStand) return true; // Ours: "Mining:rocksNeverDeplete"
   for (const [player, state] of activeSessions ?? []) {
     if (state.objectId !== rockObject.getId() || !state.location.equals(rockObject.getLocation())) continue;
     // `water`: this is not an ore depleting the rock, so counts of ores (Power Miner's four) do not move.
@@ -1035,7 +1056,9 @@ class MiningTask extends Task {
           continue;
         }
       }
-      if (state.rock.infinite || state.rock.depletionTicks) {
+      // Ours: under "Mining:rocksNeverDeplete" every rock is mined on as an essence rock is: no
+      // stage steps down, no yield is counted, no gloves' save is spent, nothing depletes.
+      if (state.rock.infinite || rocksStand || state.rock.depletionTicks) {
         if (inventoryBlocks(player, state.rock.oreId)) {
           inventoryFull(player, state.rock.oreId, state.rock);
           stopMining(this.activeSessions, player);
@@ -1258,8 +1281,16 @@ module.exports = {
   isMiningActive(player) {
     return ACTIVE_MINERS.has(player);
   },
+  rocksNeverDeplete,
+  config: {
+    [ROCKS_STAND_CONFIG]: {
+      type: "boolean", label: "Rocks never deplete", default: false,
+      help: "Off is OSRS. On, no rock runs out: ore rocks, gem rocks, amethyst, Motherlode Mine's veins and the dense runestones stay after every ore, for players and bots, and are mined on until the backpack is full. Shooting stars still run out.",
+    },
+  },
   register(api) {
     pluginApi = api;
+    setRocksNeverDeplete(api.getPluginConfig?.(ROCKS_STAND_CONFIG, false) === true); // Ours
     TaskManager = api.getTaskManager();
     ObjectManager = api.getObjectManager();
     activeSessions = new Map();
@@ -1294,7 +1325,7 @@ module.exports = {
     VarrockArmour.attach(api);
     ProspectorOutfit.attach(api);
     AncientEssence.attach(api);
-    DenseRunestone.attach(api, { findBestPickaxe, xpMultiplier: ProspectorOutfit.xpMultiplier });
+    DenseRunestone.attach(api, { findBestPickaxe, xpMultiplier: ProspectorOutfit.xpMultiplier, rocksNeverDeplete });
 
     api.log("registered", {
       rocks: ROCKS.length,

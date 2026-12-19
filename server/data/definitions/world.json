@@ -8,6 +8,7 @@
     "SkillLevelUp:interruptActions": false,
     "Woodcutting:regularTreeTicks": 45,
     "Fishing:notedCatch": true,
+    "Mining:rocksNeverDeplete": true,
     "QuestCommand:everyone": true,
     "Fletching:maxSets": 1000,
     "SetSkillLevel:adminsOnly": true,

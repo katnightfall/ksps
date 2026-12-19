@@ -9,7 +9,8 @@ const {Player} = require('../dist/game/entity/impl/player/Player');
 const {PlayerSession} = require('../dist/net/PlayerSession');
 const {ClientConnection} = require('../dist/net/NetworkBuilder');
 let core, PlayerSave, next = 1250;
-before(async () => { await CachePipeline.initialize(path.resolve(__dirname,'..')); PM.loadFromDirectory(path.resolve(__dirname,'../plugins')); core=PM.getCoreApi(); ({PlayerSave}=require('../dist/game/entity/impl/player/persistence/PlayerSave')); core.RegionManager.init(); core.RegionManager.loadMapFiles(3222,3218); core.RegionManager.loadMapFiles(2611,3295); core.RegionManager.loadMapFiles(1666,3136); PM.emitServerStartup({}); });
+// Ours: OSRS's depletion is tested here, whatever our world.json says (its "Mining:rocksNeverDeplete" is on).
+before(async () => { await CachePipeline.initialize(path.resolve(__dirname,'..')); PM.getPluginConfig('Mining:rocksNeverDeplete'); PM.pluginConfigCache = { ...PM.pluginConfigCache, 'Mining:rocksNeverDeplete': false }; PM.loadFromDirectory(path.resolve(__dirname,'../plugins')); core=PM.getCoreApi(); ({PlayerSave}=require('../dist/game/entity/impl/player/persistence/PlayerSave')); core.RegionManager.init(); core.RegionManager.loadMapFiles(3222,3218); core.RegionManager.loadMapFiles(2611,3295); core.RegionManager.loadMapFiles(1666,3136); PM.emitServerStartup({}); });
 after(() => PM.emitServerShutdown({}));
 
 

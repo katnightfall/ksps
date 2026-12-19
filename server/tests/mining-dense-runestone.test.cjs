@@ -20,6 +20,9 @@ const BLOCK = 13445;
 
 before(async () => {
   await CachePipeline.initialize(path.resolve(__dirname, ".."));
+  // Ours: OSRS's depletion is tested here, whatever our world.json says (its "Mining:rocksNeverDeplete" is on).
+  PM.getPluginConfig("Mining:rocksNeverDeplete");
+  PM.pluginConfigCache = { ...PM.pluginConfigCache, "Mining:rocksNeverDeplete": false };
   PM.loadFromDirectory(path.resolve(__dirname, "../plugins"));
   core = PM.getCoreApi();
   core.RegionManager.init();

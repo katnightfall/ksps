@@ -185,7 +185,8 @@ function awardPayDirt(player, vein, now) {
   player.getSkillManager().addExperiences(Skill.MINING, PAY_DIRT_XP * xp.multiplier);
   player.sendMessage("You manage to mine some pay-dirt.");
   player.getPacketSender().sendSound(PAY_DIRT_SOUND, 0, 0);
-  if (vein.depletesAt < 0) vein.depletesAt = now + random(vein.upper ? LIFESPAN.upper : LIFESPAN.lower);
+  // Ours: under Mining's world setting "Mining:rocksNeverDeplete" a vein's timer never starts: it never runs out.
+  if (vein.depletesAt < 0 && api?.getPluginConfig?.("Mining:rocksNeverDeplete", false) !== true) vein.depletesAt = now + random(vein.upper ? LIFESPAN.upper : LIFESPAN.lower);
 }
 
 function tickMiner(player, mining, now) {
