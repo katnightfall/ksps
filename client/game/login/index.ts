@@ -9,4 +9,4 @@ export {
 } from "./LoginMusicTransition";
 export type { LoginAction } from "./LoginAction";
 export { LoginActions } from "./LoginAction";
-export { LoginNetworkState, LoginErrorCode } from "./LoginNetworkState";
+export { LoginNetworkState, LoginErrorCode, alreadyLoggedInLines } from "./LoginNetworkState";

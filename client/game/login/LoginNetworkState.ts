@@ -189,3 +189,20 @@ export enum LoginErrorCode {
     /** Use Jagex Launcher */
     USE_LAUNCHER = 67,
 }
+
+/**
+ * Ours: the two lines a refusal with ALREADY_LOGGED_IN shows. The server gives that code other
+ * reasons too, in its own words (a world of a master: "Your account is logged in on 302.", or
+ * "The account server can't be reached. Please try again in a moment."), and the client said
+ * "already logged in" to every one: a world that could not reach its master looked like an
+ * account stuck online. The server's own text is shown, a sentence a line; its standard text, or
+ * none, keeps the game's lines.
+ */
+export function alreadyLoggedInLines(message?: string): [string, string] {
+    const text = String(message ?? "").trim();
+    if (!text || text === "Your account is already logged in.") {
+        return ["Your account is already logged in.", "Please try again in 60 seconds."];
+    }
+    const sentences = (text.match(/[^.!?]+[.!?]*/g) ?? [text]).map((sentence) => sentence.trim()).filter(Boolean);
+    return [sentences[0] ?? text, sentences.slice(1).join(" ")];
+}

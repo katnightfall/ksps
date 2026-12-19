@@ -327,6 +327,7 @@ import {
     LoginIndex,
     LoginRenderer,
     LoginState,
+    alreadyLoggedInLines,
     isLoginMusicState,
     shouldFadeOutLoginMusicForTransition,
     shouldStartScheduledLoginMusic,
@@ -6135,7 +6136,7 @@ export class OsrsClient {
      * Maps error codes to loginIndex values.
      * Matches OSRS HealthBar.getLoginError() messages.
      */
-    handleLoginError(errorCode: number): void {
+    handleLoginError(errorCode: number, message?: string): void {
         console.log(`[OsrsClient] handleLoginError(${errorCode})`);
         const usedToken = this.loginState.loginWithToken;
         this.loginState.loginWithToken = false;
@@ -6153,15 +6154,12 @@ export class OsrsClient {
                 this.loginState.setResponse("", "Incorrect username or password.", "", "");
                 break;
 
-            case LoginErrorCode.ALREADY_LOGGED_IN:
+            case LoginErrorCode.ALREADY_LOGGED_IN: {
                 this.loginState.loginIndex = LoginIndex.TRY_AGAIN;
-                this.loginState.setResponse(
-                    "",
-                    "Your account is already logged in.",
-                    "Please try again in 60 seconds.",
-                    "",
-                );
+                const [first, second] = alreadyLoggedInLines(message);
+                this.loginState.setResponse("", first, second, "");
                 break;
+            }
 
             case LoginErrorCode.CLIENT_OUTDATED:
                 this.loginState.loginIndex = LoginIndex.TRY_AGAIN;
