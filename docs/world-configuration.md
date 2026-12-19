@@ -612,6 +612,7 @@ This table lists bundled plugins that have a description. The world config page 
 | `PlayerCommands` | PlayerCommands | commands | yes | Everyday player commands: ::home, ::players, ::claim, ::yell, ::title, ::skull, ::changepassword, ::lockxp and ::timeplayed. |
 | `PluginPerfCommand` | PluginPerfCommand | commands | yes | A command that reports and logs how much time each plugin takes per tick. |
 | `SaveHistory` | SaveHistory | commands | yes | Owner commands ::snapshots and ::rollback, which list a player's saved copies and restore an earlier one. |
+| `SetRank` | SetRank | commands | yes | ::setrank gives a player a staff rank (player, mod, admin or owner), online or offline; only ranks below your own. |
 | `SeasonalRares` | SeasonalRares | events | yes | Hands out discontinued seasonal rares during the world's own event windows, with ::rares to list what a player can claim. |
 | `AcceptAid` | AcceptAid | interface | yes | The Accept Aid setting that controls whether Lunar spells, cures and shared boosts can affect the player, refused for Ironmen. |
 | `ActivityAdviser` | ActivityAdviser | interface | yes | The Activity Adviser: the minimap button opens its quest suggestions, built from the cache quest table. |
