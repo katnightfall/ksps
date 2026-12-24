@@ -104,14 +104,15 @@ It is off until these are in the server's own settings (sudo nano /opt/tsps/.env
 "npm run remote -- restart web". They are secrets: never in the project, which is public.
 
   MASTER_ADMIN_PASSWORD=...   12 characters or more: what you sign in with
-  PTERO_URL=https://panel.kat-net.us   the panel's address (one this server can reach)
+  PTERO_URL=https://game.kat-net.us   the panel's address (one this server can reach)
   PTERO_APP_KEY=ptla_...      Admin > Application API. It needs, and the page names what is
-                              missing: Servers read & write; Users, Nodes, Allocations, Nests,
-                              Eggs and Locations read
+                              missing: Servers read & write; Users, Nodes, Allocations, Eggs
+                              and Locations read (and Nests on a panel before 2.0)
   PTERO_CLIENT_KEY=ptlc_...   Account > API Credentials, of a root admin account. If the key
                               lists allowed IPs, this server's must be among them
   PTERO_PORT_RANGE=5000-5099  optional: only these ports are given to worlds
-  PTERO_EGG_ID=, PTERO_NEST_ID=   optional: the egg is found by its name, "Kat-Net TSPS"
+  PTERO_EGG_ID=               optional: the egg is found by its name, "Kat-Net TSPS" (a panel
+                              before 2.0 needs PTERO_NEST_ID= beside it)
   PTERO_OWNER_ID=             optional: the panel user that owns the worlds
 
 The panel must have the current egg (deploy/pterodactyl/egg-kat-net-tsps.json: import it again

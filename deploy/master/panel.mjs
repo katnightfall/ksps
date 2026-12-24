@@ -9,7 +9,8 @@
  * Settings (the server's .env; the two keys are secrets and never go in the project):
  *   PTERO_URL          the panel's address (https://panel.example.com)
  *   PTERO_APP_KEY, PTERO_CLIENT_KEY
- *   PTERO_EGG_ID, PTERO_NEST_ID   optional: the world egg. Without them it is found by its name.
+ *   PTERO_EGG_ID       optional: the world egg. Without it, it is found by its name.
+ *   PTERO_NEST_ID      optional: the egg's nest, only for a panel before 2.0 (which has no nests)
  *   PTERO_OWNER_ID     optional: the panel user that owns the worlds. Without it, the client key's.
  *   PTERO_PORT_RANGE   optional: only these ports are given to worlds ("5000-5099,6000")
  */
@@ -74,7 +75,7 @@ export function createPanel(settings, fetchImpl = fetch) {
             // The two commonest set-up faults, said in full: what the key may not do, and a key the panel does not know.
             if (response.status === 403 && scope === "application") {
                 const area = /\/allocations/.test(path) ? "allocations" : /\/eggs/.test(path) ? "eggs" : path.split("/")[1];
-                detail = `the application key may not ${method === "GET" ? "read" : "change"} ${area} (Admin > Application API: Servers read & write; Users, Nodes, Allocations, Nests and Eggs read)`;
+                detail = `the application key may not ${method === "GET" ? "read" : "change"} ${area} (Admin > Application API: Servers read & write; Users, Nodes, Allocations and Eggs read; before Panel 2.0 Nests too)`;
             } else if (response.status === 401) {
                 detail = scope === "application"
                     ? "it does not know the application key (PTERO_APP_KEY)"
@@ -99,13 +100,23 @@ export function createPanel(settings, fetchImpl = fetch) {
         return out;
     }
 
-    /** The world egg's ids, by its name: every nest is asked for its eggs until one has it. */
+    /** null for a panel before 2.0, which answers 404 to /eggs: there an egg is reached through its nest. */
+    const nullBefore2 = (error) => {
+        if (error.status === 404) return null;
+        throw error;
+    };
+
+    /** The world egg's ids, by its name: from the panel's list of eggs or, before 2.0, nest by nest until one has it. */
     async function findEgg() {
-        for (const nest of await all("/nests")) {
-            const found = (await all(`/nests/${nest.id}/eggs`)).find((candidate) => candidate.name === EGG_NAME);
-            if (found) return { eggId: found.id, nestId: nest.id };
+        const named = (candidate) => candidate.name === EGG_NAME;
+        const eggs = await all("/eggs").catch(nullBefore2);
+        const found = eggs?.find(named);
+        if (found) return { eggId: found.id, nestId: 0 };
+        for (const nest of eggs ? [] : await all("/nests")) {
+            const inNest = (await all(`/nests/${nest.id}/eggs`)).find(named);
+            if (inNest) return { eggId: inNest.id, nestId: nest.id };
         }
-        throw new PanelError(404, `The panel has no egg named "${EGG_NAME}". Import deploy/pterodactyl/egg-kat-net-tsps.json (Admin > Nests > Import Egg), or set PTERO_EGG_ID and PTERO_NEST_ID.`);
+        throw new PanelError(404, `The panel has no egg named "${EGG_NAME}". Import deploy/pterodactyl/egg-kat-net-tsps.json (in the panel's admin area), or set PTERO_EGG_ID.`);
     }
     // Found once and kept, since finding it costs a request per nest (the panel allows a user's
     // keys about 240 a minute in all). Forgotten when the panel no longer has it (imported again).
@@ -114,13 +125,14 @@ export function createPanel(settings, fetchImpl = fetch) {
     /** The world egg: its ids, image, start command and its variables' defaults. */
     async function egg() {
         let { eggId, nestId } = settings;
-        if (!eggId || !nestId) {
+        const read = (path) => app("GET", path, { query: { include: "variables" } });
+        let answer = eggId ? await read(`/eggs/${eggId}`).catch(nullBefore2) : null;
+        if (!answer && (!eggId || !nestId)) {
             foundEgg ??= await findEgg();
             ({ eggId, nestId } = foundEgg);
         }
-        let answer;
         try {
-            answer = await app("GET", `/nests/${nestId}/eggs/${eggId}`, { query: { include: "variables" } });
+            answer ??= await read(nestId ? `/nests/${nestId}/eggs/${eggId}` : `/eggs/${eggId}`);
         } catch (error) {
             if (error.status === 404) foundEgg = null;
             throw error;
@@ -188,10 +200,12 @@ export function createPanel(settings, fetchImpl = fetch) {
         const problems = [];
         const may = (path, query) => app("GET", path, { query, timeout: 15_000 }).then(() => true, (error) => (error.status === 403 || error.status === 401 ? false : null));
         const firstNode = await app("GET", "/nodes", { query: { per_page: 1 } }).then((answer) => answer?.data?.[0]?.attributes?.id, () => undefined);
-        const firstNest = await app("GET", "/nests", { query: { per_page: 1 } }).then((answer) => answer?.data?.[0]?.attributes?.id, () => undefined);
+        // Panel 2.0 has its eggs at /eggs and no nests; null is a panel before it, whose eggs are in its nests.
+        const ownEggs = await may("/eggs", { per_page: 1 });
+        const firstNest = ownEggs === null ? await app("GET", "/nests", { query: { per_page: 1 } }).then((answer) => answer?.data?.[0]?.attributes?.id, () => undefined) : undefined;
         const [servers, users, nests, eggs, allocations, locations] = await Promise.all([
-            may("/servers", { per_page: 1 }), may("/users", { per_page: 1 }), may("/nests", { per_page: 1 }),
-            firstNest ? may(`/nests/${firstNest}/eggs`, { per_page: 1 }) : null,
+            may("/servers", { per_page: 1 }), may("/users", { per_page: 1 }), ownEggs === null ? may("/nests", { per_page: 1 }) : null,
+            firstNest ? may(`/nests/${firstNest}/eggs`, { per_page: 1 }) : ownEggs,
             firstNode ? may(`/nodes/${firstNode}/allocations`, { per_page: 1 }) : null,
             may("/locations", { per_page: 1 }),
         ]);

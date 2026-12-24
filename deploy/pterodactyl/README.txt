@@ -14,7 +14,8 @@ What a server needs
 
 Adding it to the panel
 ----------------------
-  1. Admin > Nests > Import Egg, choose egg-kat-net-tsps.json and a nest to put it in.
+  1. In the panel's admin area, import egg-kat-net-tsps.json: under Eggs on Panel 2.0, before it
+     under Nests > Import Egg, with a nest to put it in.
   2. Create a server with that egg. The variables on the Startup page are the world's settings.
   3. The install fetches the project and builds it: several minutes. Its log is on the
      server's install screen.
